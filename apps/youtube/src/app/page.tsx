@@ -8,7 +8,7 @@ import { ArrowRight, BarChart3, Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://youtube.joaog.space";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://youtube.joaog.site";
 
 const JSON_LD_WEBSITE = {
   "@context": "https://schema.org",

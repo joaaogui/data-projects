@@ -4,7 +4,7 @@
 
 Create a personal, mobile-first Brawl Stars account coach at
 `apps/brawl-account-coach` for player `Y0GLCU0GL`, deployed at
-`brawl.joaog.space`.
+`brawl.joaog.site`.
 
 ## Architecture
 
@@ -70,7 +70,7 @@ Sections:
 ## Deployment
 
 - Vercel project: `brawl-account-coach`.
-- Production domain: `brawl.joaog.space`.
+- Production domain: `brawl.joaog.site`.
 - Production secrets: `BRAWL_STARS_API_KEY` and `GROQ_API_KEY`.
 - Deploy independently from `apps/brawl-account-coach`.
 

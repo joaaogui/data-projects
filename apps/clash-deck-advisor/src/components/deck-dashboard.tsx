@@ -125,10 +125,10 @@ function Header({
           </button>
         </form>
         <a
-          href="https://joaog.space"
+          href="https://joaog.site"
           className="royal-focus inline-flex min-h-10 shrink-0 items-center rounded-xl border border-[#cdd8e8] bg-white px-3 py-1.5 text-xs font-extrabold text-[#0b1f3a] shadow-sm transition-colors hover:bg-[#f8faff]"
         >
-          ← joaog.space
+          ← joaog.site
         </a>
       </div>
     </header>
@@ -539,10 +539,10 @@ export function DeckDashboard() {
           <div className="flex items-center gap-4">
             <p>Battles, deck versions, and card rules are persisted in Postgres.</p>
             <a
-              href="https://joaog.space"
+              href="https://joaog.site"
               className="royal-focus font-extrabold text-[#164fc9] hover:underline"
             >
-              ← joaog.space
+              ← joaog.site
             </a>
           </div>
         </footer>

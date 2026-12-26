@@ -209,13 +209,13 @@ export function PortalHeader({ ctl }: { ctl: PortalController }) {
           </button>
           <ThemeToggle />
           <a
-            href="https://joaog.space"
-            title="Voltar para joaog.space"
-            aria-label="Voltar para joaog.space"
+            href="https://joaog.site"
+            title="Voltar para joaog.site"
+            aria-label="Voltar para joaog.site"
             className="inline-flex h-7 w-7 sm:w-auto sm:h-8 shrink-0 items-center justify-center rounded-lg border bg-background text-xs font-semibold text-foreground shadow-2xs transition-colors hover:bg-secondary sm:px-2.5"
           >
             <span className="sm:hidden">←</span>
-            <span className="hidden sm:inline">← joaog.space</span>
+            <span className="hidden sm:inline">← joaog.site</span>
           </a>
         </div>
       </header>

@@ -103,5 +103,5 @@
 - [ ] Create Vercel project `brawl-account-coach`.
 - [ ] Configure encrypted production `BRAWL_STARS_API_KEY` and `GROQ_API_KEY`.
 - [ ] Deploy production and verify health plus live analysis.
-- [ ] Add `brawl.joaog.space` as the project’s production domain.
+- [ ] Add `brawl.joaog.site` as the project’s production domain.
 - [ ] Merge the isolated branch to `main` and verify again.
