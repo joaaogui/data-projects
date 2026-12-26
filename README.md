@@ -1,6 +1,6 @@
 # Data Projects
 
-A monorepo of web apps that turn entertainment and gaming APIs into interactive dashboards -- analyze YouTube channels, rank TV show seasons, explore Spotify artist catalogs, dissect a decade of Last.fm listening, optimize Clash Royale decks, and coach Brawl Stars account progression.
+A monorepo of web apps that turn entertainment and gaming APIs into interactive dashboards -- analyze YouTube channels, rank TV show seasons, explore Spotify artist catalogs, dissect a decade of Last.fm listening, optimize Clash Royale decks, coach Brawl Stars accounts, and track Kingshot governor profiles.
 
 Built with Next.js 16, TypeScript, and shared workspace packages. Each app connects to a public or game API (YouTube, OMDb/TMDB, Spotify, Deezer, Last.fm, Clash Royale, Brawl Stars) and pairs deterministic domain metrics with searchable, sortable, or AI-assisted interfaces.
 
