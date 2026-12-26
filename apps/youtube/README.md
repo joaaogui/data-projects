@@ -2,7 +2,7 @@
 
 A full-stack web application for deep YouTube channel analysis. Sync an entire channel's video catalog into a database, score every video with a multi-dimensional algorithm, explore AI-detected narrative arcs ("sagas"), compare channels side-by-side, and chat with an AI assistant that has full context about any channel's data.
 
-**Live at [youtube.joaog.space](https://youtube.joaog.space)**
+**Live at [youtube.joaog.site](https://youtube.joaog.site)**
 
 ## Features
 
@@ -16,7 +16,7 @@ Search for any YouTube channel by name or URL and land on a 5-tab dashboard:
 
 **Timeline** -- a chronological view of all uploads. Visualizes publishing frequency and performance trends over time, making it easy to spot bursts of activity, shifts in content strategy, or periods where engagement changed.
 
-*Jump from a YouTube link:* in any video URL, change `youtube.com` to `youtube.joaog.space` (`www.youtube.com/watch?v=ID` → `youtube.joaog.space/watch?v=ID`). `youtu.be/ID` → `youtube.joaog.space/ID`, and `/shorts/ID`, `/live/ID` and `/embed/ID` work the same way. You land on the channel's Timeline with that video opened (`/channel/<id>?tab=timeline&v=ID`). Videos that aren't synced yet are looked up through the YouTube API, and the channel page offers to sync them.
+*Jump from a YouTube link:* in any video URL, change `youtube.com` to `youtube.joaog.site` (`www.youtube.com/watch?v=ID` → `youtube.joaog.site/watch?v=ID`). `youtu.be/ID` → `youtube.joaog.site/ID`, and `/shorts/ID`, `/live/ID` and `/embed/ID` work the same way. You land on the channel's Timeline with that video opened (`/channel/<id>?tab=timeline&v=ID`). Videos that aren't synced yet are looked up through the YouTube API, and the channel page offers to sync them.
 
 **Sagas** -- groups of related videos organized into narrative arcs. Sagas are sourced from three places: YouTube playlists (auto-imported), AI detection (analyzing titles, descriptions, and timestamps for patterns), or manual curation (dragging videos between groups). Each saga card shows its date range, video count, and an AI-generated summary. Uncategorized videos are listed separately so you can assign them to existing sagas or create new ones. All corrections are tracked in a saga corrections table for admin review.
 
@@ -427,7 +427,7 @@ Deployed on Vercel with:
 
 - **Cron job** running `/api/cron/cleanup` every 6 hours to clean up stale sync jobs
 - **Security headers** including Content-Security-Policy, HSTS (2-year max-age with preload), X-Frame-Options (DENY), Referrer-Policy, Permissions-Policy (no camera/mic/geo)
-- **CORS** locked to `https://youtube.joaog.space` for API routes
+- **CORS** locked to `https://youtube.joaog.site` for API routes
 - **Inngest** connected via webhook at `/api/inngest` for background job processing
 - **Smart builds** using `npx turbo-ignore` to skip rebuilds when only other apps changed
 

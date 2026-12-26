@@ -12,7 +12,7 @@ interface NavbarProps {
   themeIconClassName?: string;
   /** Trailing slot, for apps that overlay their own control in the corner. */
   actions?: React.ReactNode;
-  /** Portfolio back-link URL shown next to the theme toggle. Defaults to "https://joaog.space". */
+  /** Portfolio back-link URL shown next to the theme toggle. Defaults to "https://joaog.site". */
   portfolioUrl?: string | null;
   /**
    * Span the full width with flush padding instead of a centred container, so
@@ -29,7 +29,7 @@ export function Navbar({
   homeLabel,
   themeIconClassName,
   actions,
-  portfolioUrl = "https://joaog.space",
+  portfolioUrl = "https://joaog.site",
   fullWidth = false,
 }: Readonly<NavbarProps>) {
   const brandContent = (
@@ -71,7 +71,7 @@ export function Navbar({
                 rel="noopener noreferrer"
                 className="px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                joaog.space
+                joaog.site
               </a>
             )}
             <ThemeToggle iconClassName={themeIconClassName} />

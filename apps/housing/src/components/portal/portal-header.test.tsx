@@ -53,7 +53,7 @@ describe("PortalHeader", () => {
     expect(screen.getByText("Tema")).toBeTruthy();
     expect(
       screen.getByRole("link", { name: /Voltar para joaog\.space/ }).getAttribute("href"),
-    ).toBe("https://joaog.space");
+    ).toBe("https://joaog.site");
     expect(
       screen.getByRole("button", { name: /Atualizar Anúncios/ }),
     ).toBeTruthy();

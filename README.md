@@ -6,7 +6,7 @@ Built with Next.js 16, TypeScript, and shared workspace packages. Each app conne
 
 ## Apps
 
-### [YouTube Analyzer](apps/youtube) -- [youtube.joaog.space](https://youtube.joaog.space)
+### [YouTube Analyzer](apps/youtube) -- [youtube.joaog.site](https://youtube.joaog.site)
 
 The most complete app in this repo. A full-stack platform for deep YouTube channel analysis.
 
@@ -22,7 +22,7 @@ The sync pipeline runs as background jobs with real-time SSE progress streaming.
 
 ---
 
-### [IMDb Best Season](apps/imdb-best-season) -- [imdb.joaog.space](https://imdb.joaog.space)
+### [IMDb Best Season](apps/imdb-best-season) -- [imdb.joaog.site](https://imdb.joaog.site)
 
 Find out which season of any TV series is the best.
 
@@ -36,7 +36,7 @@ Both data sources are cached in-memory (24h TTL) and rate-limited. The app inclu
 
 ---
 
-### [Listening Habits](apps/lastfm) -- [lastfm.joaog.space](https://lastfm.joaog.space)
+### [Listening Habits](apps/lastfm) -- [lastfm.joaog.site](https://lastfm.joaog.site)
 
 Deep analysis of a Last.fm scrobble history -- the questions Last.fm's own charts cannot answer.
 
@@ -52,7 +52,7 @@ The import is one resumable mechanism for both the initial backfill and ongoing 
 
 ---
 
-### [Spotify Popularity](apps/spotify-popularity) -- [spotify.joaog.space](https://spotify.joaog.space)
+### [Spotify Popularity](apps/spotify-popularity) -- [spotify.joaog.site](https://spotify.joaog.site)
 
 See every track an artist has ever released on Spotify, ranked by popularity score.
 
@@ -64,7 +64,7 @@ Unlike Spotify's own interface (which only shows the top 10), this app traverses
 
 ---
 
-### [Clash Deck Advisor](apps/clash-deck-advisor) -- [clash.joaog.space](https://clash.joaog.space)
+### [Clash Deck Advisor](apps/clash-deck-advisor) -- [clash.joaog.site](https://clash.joaog.site)
 
 Personal Clash Royale deck workshop and collection-aware advisor for player `#VGURQ0QQ2`.
 
@@ -76,7 +76,7 @@ Includes one-click "Open in Clash Royale" deep links, a 30-minute server-side an
 
 ---
 
-### [Brawl Account Coach](apps/brawl-account-coach) -- [brawl.joaog.space](https://brawl.joaog.space)
+### [Brawl Account Coach](apps/brawl-account-coach) -- [brawl.joaog.site](https://brawl.joaog.site)
 
 Personal Brawl Stars progression dossier and account coach for player `#Y0GLCU0GL`.
 
@@ -86,7 +86,15 @@ Fetches the live player profile, full brawler roster, brawler catalog, and recen
 
 ---
 
-### [Housing](apps/housing) -- [housing.joaog.space](https://housing.joaog.space)
+### [Kingshot Account](apps/kingshot-account) -- [kingshot.joaog.site](https://kingshot.joaog.site)
+
+A private, read-only Kingshot player profile dashboard. It requests the account’s base profile, heroes, ranks, governor gear, and charms from the documented MightPulse API, then labels the provider’s cache age and dashboard fetch time. The API key stays server-side; profile data may be up to an hour old.
+
+**Stack:** MightPulse API, Next.js 16, TypeScript, Tailwind CSS 4. Field Notes visual style with a responsive account overview.
+
+---
+
+### [Housing](apps/housing) -- [housing.joaog.site](https://housing.joaog.site)
 
 Analytical residential rental radar for Belo Horizonte, Campinas, Rio de Janeiro, and São Paulo.
 
@@ -181,6 +189,7 @@ pnpm dev --filter spotify-popularity  # Spotify only (port 3002)
 pnpm dev --filter lastfm-habits       # Listening Habits only (port 3004)
 pnpm dev --filter clash-deck-advisor  # Clash Deck Advisor only (port 3012)
 pnpm dev --filter brawl-account-coach # Brawl Account Coach only (port 3013)
+pnpm dev --filter kingshot-account    # Kingshot Account only (port 3014)
 pnpm dev --filter housing             # Housing only (port 3005)
 ```
 
@@ -204,6 +213,7 @@ Each app requires its own `.env.local`. See the individual READMEs and `.env.exa
 - [Listening Habits](apps/lastfm/README.md#environment) -- 6 variables (4 required)
 - [Clash Deck Advisor](apps/clash-deck-advisor/.env.example) -- 3 variables (`CLASH_ROYALE_API_KEY` required, plus `GOOGLE_GENERATIVE_AI_API_KEY` and/or `GROQ_API_KEY`)
 - [Brawl Account Coach](apps/brawl-account-coach/.env.example) -- 3 variables (`BRAWL_STARS_API_KEY` required, plus `GOOGLE_GENERATIVE_AI_API_KEY` and/or `GROQ_API_KEY`)
+- [Kingshot Account](apps/kingshot-account/.env.example) -- `MIGHTPULSE_API_KEY` and `KINGSHOT_GOVERNOR_ID` required
 
 ## Project Structure
 

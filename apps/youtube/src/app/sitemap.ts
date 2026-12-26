@@ -6,7 +6,7 @@ import type { MetadataRoute } from "next";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://youtube.joaog.space";
+  const baseUrl = "https://youtube.joaog.site";
 
   const channelRows = await db
     .select({ id: channels.id, fetchedAt: channels.fetchedAt })

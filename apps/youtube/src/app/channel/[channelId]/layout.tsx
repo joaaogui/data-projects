@@ -4,7 +4,7 @@ import { count, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://youtube.joaog.space";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://youtube.joaog.site";
 
 export async function generateMetadata({
   params,

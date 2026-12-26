@@ -30,7 +30,7 @@ const geistMono = localFont({
   fallback: ["ui-monospace", "monospace"],
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://youtube.joaog.space";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://youtube.joaog.site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

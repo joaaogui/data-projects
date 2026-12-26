@@ -64,10 +64,10 @@ function CoachHeader() {
           </div>
         </div>
         <a
-          href="https://joaog.space"
+          href="https://joaog.site"
           className="arcade-focus inline-flex min-h-10 shrink-0 items-center border-2 border-[#101631] bg-[#f7f9ff] px-3 py-1.5 text-xs font-black text-[#101631] transition-colors hover:bg-[#eaf1ff]"
         >
-          ← joaog.space
+          ← joaog.site
         </a>
       </div>
     </header>
@@ -495,10 +495,10 @@ export function AccountDashboard() {
           <div className="flex items-center gap-4">
             <span>Personal sample for {player.tag}</span>
             <a
-              href="https://joaog.space"
+              href="https://joaog.site"
               className="arcade-focus font-black text-[#155eef] hover:underline"
             >
-              ← joaog.space
+              ← joaog.site
             </a>
           </div>
         </footer>

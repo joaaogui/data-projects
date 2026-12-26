@@ -35,12 +35,12 @@ export function SiteNav() {
         portfolioUrl={null}
         actions={
           <a
-            href="https://joaog.space"
+            href="https://joaog.site"
             target="_blank"
             rel="noopener noreferrer"
             className="px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            joaog.space
+            joaog.site
           </a>
         }
       />

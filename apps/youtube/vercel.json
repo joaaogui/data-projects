@@ -13,7 +13,7 @@
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
-          "value": "https://youtube.joaog.space"
+          "value": "https://youtube.joaog.site"
         },
         {
           "key": "Access-Control-Allow-Credentials",
