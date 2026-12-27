@@ -75,6 +75,34 @@ const HUB_BANNER_SUBTITLE: Record<CityHubCode, string> = {
   BSB: "BSB · Parque de Águas Claras",
 };
 
+// BH errands and dining references. Coordinates are approximate storefront pins.
+const BH_NEARBY_PLACES = [
+  {
+    name: "Sam’s Club Pampulha",
+    address: "Av. Presidente Carlos Luz, 4055 — Engenho Nogueira",
+    lat: -19.8786,
+    lng: -43.9894,
+    color: "#2563eb",
+    symbol: "S",
+  },
+  {
+    name: "McDonald’s Belvedere",
+    address: "Rua Maria Luiza Santiago, 90 — Santa Lúcia",
+    lat: -19.9762,
+    lng: -43.9463,
+    color: "#dc2626",
+    symbol: "M",
+  },
+  {
+    name: "McDonald’s BH Shopping",
+    address: "BR-356, 3049 — Belvedere",
+    lat: -19.9737,
+    lng: -43.9455,
+    color: "#dc2626",
+    symbol: "M",
+  },
+] as const;
+
 interface LeafletMapInstance {
   setView: (center: [number, number], zoom: number, opts?: unknown) => void;
   flyTo: (
@@ -1068,6 +1096,25 @@ export function PropertyMapView({
       });
     }
 
+    // Show BH shopping references whenever BH is in the current map scope.
+    const showBhPlaces = selectedCity === "BH" || selectedCity === "ALL";
+    if (showBhPlaces) {
+      for (const place of BH_NEARBY_PLACES) {
+        const icon = L.divIcon({
+          className: "housing-nearby-place-icon",
+          html: `<div style="width:28px;height:28px;border:2px solid white;border-radius:9999px;background:${place.color};color:white;display:grid;place-items:center;font:900 12px ui-sans-serif,system-ui;box-shadow:0 2px 8px #0008">${place.symbol}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        });
+        L.marker([place.lat, place.lng], { icon, zIndexOffset: 3500 })
+          .addTo(hubsGroup)
+          .bindTooltip(
+            `<div style="font-size:11px;font-weight:800">${place.name}</div><div style="font-size:10px;margin-top:2px">${place.address}</div>`,
+            { direction: "top", offset: [0, -14] },
+          );
+      }
+    }
+
     // 2. Render Crisp Airbnb-Style White Speech-Bubble Pointer Pins for Properties
     const currentActiveKey = activeKeyRef.current;
     for (const item of resolvedItems) {
@@ -1093,7 +1140,7 @@ export function PropertyMapView({
       propertyMarkersMapRef.current.set(key, { marker, point: item });
     }
     prevActiveKeyRef.current = currentActiveKey;
-  }, [leafletReady, resolvedItems, favoriteSet]);
+  }, [leafletReady, resolvedItems, favoriteSet, selectedCity]);
 
   // Effect 2: O(1) hover/selection highlighting & connector line update without rebuilding all markers
   useEffect(() => {

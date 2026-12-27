@@ -532,7 +532,7 @@ describe("parseExplorerFiltersObject / serializeExplorerFilters", () => {
     expect(d.deactivatedFilter).toBe("ACTIVE_ONLY");
     expect(parseExplorerFiltersObject({ maxTotalMonthly: null }).maxTotalMonthly).toBeNull();
     expect(parseExplorerFiltersObject({ maxTotalMonthly: "x" }).maxTotalMonthly).toBeNull();
-    expect(parseExplorerFiltersObject(undefined).selectedCities).toEqual([]);
+    expect(parseExplorerFiltersObject(undefined).selectedCities).toEqual(["BH"]);
   });
 
   it("filters, dedupes and validates city/floor/room/feature selections", () => {

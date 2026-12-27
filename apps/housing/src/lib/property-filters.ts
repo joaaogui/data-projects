@@ -1332,7 +1332,12 @@ export function parseExplorerFiltersObject(
     parsed as { enabledHiddenCities?: unknown; enableBsbBenchmark?: unknown },
   );
 
-  let selectedCities: CityHubCode[] = [];
+  // A missing city filter means a new/default session, which starts in BH.
+  // An explicit empty list continues to mean all visible cities.
+  let selectedCities: CityHubCode[] =
+    raw == null || (!Array.isArray(parsed.selectedCities) && parsed.selectedCity == null)
+      ? ["BH"]
+      : [];
   if (Array.isArray(parsed.selectedCities)) {
     const validCities = parsed.selectedCities.filter(
       (c): c is CityHubCode =>
