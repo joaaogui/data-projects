@@ -87,7 +87,7 @@ export async function GET(request: Request) {
 async function handleSave(request: Request) {
   const t0 = performance.now();
   const method = request.method || "POST";
-  const unauthorized = requireAuth(request);
+  const unauthorized = await requireAuth(request);
   if (unauthorized) return unauthorized;
   try {
     const parsedBody = await parseJsonBody(request, preferencesSaveSchema);

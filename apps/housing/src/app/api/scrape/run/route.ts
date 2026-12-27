@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   const t0 = performance.now();
-  const unauthorized = requireAuth(request);
+  const unauthorized = await requireAuth(request);
   if (unauthorized) return unauthorized;
   try {
     const parsedBody = await parseJsonBody(request, scrapeRunSchema);

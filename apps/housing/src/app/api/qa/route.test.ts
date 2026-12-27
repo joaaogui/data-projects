@@ -326,8 +326,7 @@ function instant(
   });
 }
 
-// Test-only token (not a real credential): POST now gates on requireAuth
-// (src/lib/auth.ts) — 503 when HOUSING_AUTH_TOKEN is unset, 401 without it.
+// Test-only token (not a real credential): exercise the legacy API-header bridge.
 const QA_TEST_TOKEN = "test-housing-token-not-real";
 
 beforeEach(() => {
@@ -719,17 +718,8 @@ describe("GET/POST /api/qa", () => {
     expect(await cached.text()).toBe("");
   });
 
-  it("requires auth on POST: 503 when unconfigured, 401 without a token", async () => {
-    // auth.ts:55-66 — the new readiness/auth precondition behind the 503s.
+  it("requires auth on POST when neither a session nor a legacy token is present", async () => {
     delete process.env.HOUSING_AUTH_TOKEN;
-    const unconfigured = await POST(postReq({ action: "clear" }));
-    expect(unconfigured.status).toBe(503);
-    await expect(unconfigured.json()).resolves.toEqual({
-      ok: false,
-      error: "Autenticação não configurada (HOUSING_AUTH_TOKEN).",
-    });
-
-    process.env.HOUSING_AUTH_TOKEN = QA_TEST_TOKEN;
     const unauthenticated = await POST(
       new Request("http://localhost/api/qa", {
         method: "POST",

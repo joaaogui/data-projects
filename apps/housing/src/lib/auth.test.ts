@@ -1,7 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AUTH_COOKIE_NAME, isAuthenticated, requireAuth, sanitizeNextPath, sessionValueFor } from "./auth";
-
-const TOKEN = "test-token-not-a-secret";
+import {
+  AUTH_COOKIE_NAME,
+  authenticateCredentials,
+  authSession,
+  changePassword,
+  createAuthAccount,
+  isAuthenticated,
+  newSessionToken,
+  requireAuth,
+  sanitizeNextPath,
+  saveAccount,
+  sessionHashFor,
+} from "./auth";
 
 function req(headers: Record<string, string> = {}): Request {
   return new Request("http://localhost/api/qa", { method: "POST", headers });
@@ -10,30 +20,41 @@ function req(headers: Record<string, string> = {}): Request {
 describe("auth", () => {
   const original = process.env.HOUSING_AUTH_TOKEN;
   beforeEach(() => {
-    process.env.HOUSING_AUTH_TOKEN = TOKEN;
+    delete process.env.HOUSING_AUTH_TOKEN;
   });
   afterEach(() => {
-    process.env.HOUSING_AUTH_TOKEN = original;
+    if (original === undefined) delete process.env.HOUSING_AUTH_TOKEN;
+    else process.env.HOUSING_AUTH_TOKEN = original;
   });
 
-  it("accepts the token header, bearer header and session cookie", () => {
-    expect(isAuthenticated(req({ "x-housing-token": TOKEN }))).toBe(true);
-    expect(isAuthenticated(req({ authorization: `Bearer ${TOKEN}` }))).toBe(true);
-    expect(isAuthenticated(req({ cookie: `a=1; ${AUTH_COOKIE_NAME}=${sessionValueFor(TOKEN)}` }))).toBe(true);
+  it("accepts the legacy token header while deployments transition", async () => {
+    process.env.HOUSING_AUTH_TOKEN = "legacy-test-token";
+    expect(await isAuthenticated(req({ "x-housing-token": "legacy-test-token" }))).toBe(true);
+    expect(await isAuthenticated(req({ authorization: "Bearer legacy-test-token" }))).toBe(true);
+    expect(await isAuthenticated(req({ "x-housing-token": "wrong" }))).toBe(false);
   });
 
-  it("rejects missing or wrong credentials", () => {
-    expect(isAuthenticated(req())).toBe(false);
-    expect(isAuthenticated(req({ "x-housing-token": "nope" }))).toBe(false);
-    expect(isAuthenticated(req({ cookie: `${AUTH_COOKIE_NAME}=${TOKEN}` }))).toBe(false);
-    expect(requireAuth(req())?.status).toBe(401);
-    expect(requireAuth(req({ "x-housing-token": TOKEN }))).toBeNull();
-  });
+  it("requires changing the first admin password before protected actions", async () => {
+    await saveAccount(createAuthAccount("admin", "admin", true));
+    const result = await authenticateCredentials("admin", "admin");
+    expect(result?.account.mustChangePassword).toBe(true);
+    const sessionToken = newSessionToken();
+    await saveAccount({
+      ...result!.account,
+      sessionHash: sessionHashFor(sessionToken),
+    });
+    const request = req({ cookie: `${AUTH_COOKIE_NAME}=${sessionToken}` });
 
-  it("fails closed when no token is configured", () => {
-    delete process.env.HOUSING_AUTH_TOKEN;
-    expect(isAuthenticated(req({ "x-housing-token": "" }))).toBe(false);
-    expect(requireAuth(req())?.status).toBe(503);
+    expect(await authSession(request)).toMatchObject({
+      configured: true,
+      authenticated: false,
+      mustChangePassword: true,
+    });
+    expect((await requireAuth(request))?.status).toBe(403);
+
+    const changed = await changePassword(request, "admin", "a-longer-private-password");
+    expect(changed).not.toBeNull();
+    expect(await isAuthenticated(req({ cookie: `${AUTH_COOKIE_NAME}=${changed!.sessionToken}` }))).toBe(true);
   });
 
   it("only redirects to same-origin paths", () => {

@@ -501,7 +501,7 @@ export async function GET(request: Request) {
     }
 
     // Live resolution scrapes the portals, so it needs a session; anonymous visitors get the cache.
-    if (!isAuthenticated(request)) {
+    if (!(await isAuthenticated(request))) {
       const photos = Array.isArray(cached) ? cached : [];
       return NextResponse.json(
         {

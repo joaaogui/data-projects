@@ -82,7 +82,14 @@ export const geocodeSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  token: z.string().trim().min(1).max(500),
+  username: z.string().trim().min(1).max(100),
+  password: z.string().min(1).max(500),
+  next: z.string().max(500).optional(),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(500),
+  newPassword: z.string().min(12).max(500),
   next: z.string().max(500).optional(),
 });
 

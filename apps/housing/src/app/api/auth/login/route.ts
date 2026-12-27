@@ -1,11 +1,11 @@
 import { enforceRateLimit, loginSchema, parseWith } from "@/lib/api-guards";
 import {
-  AUTH_COOKIE_MAX_AGE_S,
-  AUTH_COOKIE_NAME,
-  getAuthToken,
-  isValidToken,
+  authenticateCredentials,
+  cookieOptions,
+  newSessionToken,
   sanitizeNextPath,
-  sessionValueFor,
+  saveAccount,
+  sessionHashFor,
 } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
@@ -19,7 +19,13 @@ async function readBody(request: Request): Promise<{ raw: unknown; isForm: boole
   }
   const form = await request.formData().catch(() => null);
   return {
-    raw: form ? { token: form.get("token") ?? "", next: form.get("next") ?? undefined } : null,
+    raw: form
+      ? {
+          username: form.get("username") ?? "",
+          password: form.get("password") ?? "",
+          next: form.get("next") ?? undefined,
+        }
+      : null,
     isForm: true,
   };
 }
@@ -31,32 +37,33 @@ export async function POST(request: Request) {
   const { raw, isForm } = await readBody(request);
   const parsed = parseWith(loginSchema, raw);
   const nextPath = sanitizeNextPath(parsed.ok ? parsed.data.next : undefined);
-  const token = getAuthToken();
-  const success = Boolean(token && parsed.ok && isValidToken(parsed.data.token));
-  logger.info("api/auth", "login attempt", { success });
+  const result = parsed.ok
+    ? await authenticateCredentials(parsed.data.username, parsed.data.password)
+    : null;
+  logger.info("api/auth", "login attempt", { success: Boolean(result) });
 
-  if (!success || !token) {
+  if (!result) {
     if (isForm) {
       const back = new URL("/login", request.url);
-      back.searchParams.set("error", token ? "1" : "unconfigured");
+      back.searchParams.set("error", parsed.ok ? "1" : "invalid");
       back.searchParams.set("next", nextPath);
       return NextResponse.redirect(back, 303);
     }
-    return NextResponse.json(
-      { ok: false, error: token ? "Token inválido." : "Autenticação não configurada." },
-      { status: token ? 401 : 503 },
-    );
+    return NextResponse.json({ ok: false, error: "Usuário ou senha inválidos." }, { status: 401 });
   }
 
+  const sessionToken = newSessionToken();
+  const account = {
+    ...result.account,
+    sessionHash: sessionHashFor(sessionToken),
+    updatedAt: new Date().toISOString(),
+  };
+  await saveAccount(account);
+
+  const next = account.mustChangePassword ? `/change-password?next=${encodeURIComponent(nextPath)}` : nextPath;
   const response = isForm
-    ? NextResponse.redirect(new URL(nextPath, request.url), 303)
-    : NextResponse.json({ ok: true });
-  response.cookies.set(AUTH_COOKIE_NAME, sessionValueFor(token), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: AUTH_COOKIE_MAX_AGE_S,
-  });
+    ? NextResponse.redirect(new URL(next, request.url), 303)
+    : NextResponse.json({ ok: true, mustChangePassword: account.mustChangePassword });
+  response.cookies.set("housing_session", sessionToken, cookieOptions());
   return response;
 }
