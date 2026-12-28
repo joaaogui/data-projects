@@ -228,7 +228,7 @@ export const runtimeKv = housingSchema.table(
 );
 
 /**
- * Scrape jobs requested from the portal and executed by the runner on the owner's Mac
+ * Scrape jobs requested from the portal and executed by the runner exclusively on AVELL
  * (scraper repo scripts/runner.ts). `progress` holds the job's ScrapeJobStatus as the runner sees it.
  */
 export const scrapeJobs = housingSchema.table(

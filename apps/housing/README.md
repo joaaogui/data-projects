@@ -4,6 +4,12 @@ Housing is a Portuguese-language rental search and comparison app. The main use 
 
 Start with [agent instructions](AGENTS.md) for product constraints. All paths below are relative to `apps/housing` unless specified.
 
+## Scraper location
+
+**AVELL is the only machine allowed to store or run the Housing scraper and its runner.** Work over SSH in `~/housing-scraper` on AVELL, including for edits, tests and restarts. Keep the checkout, browser automation and runner credentials there. Do not copy or clone them to the Mac, this repository, CI or Vercel.
+
+The Mac can run the portal and `scripts/sync-local.mjs` to mirror published listings and galleries. Leave `HOUSING_SCRAPER_DIR` unset on the Mac. If AVELL is offline, use cached data or fixtures for portal work and report that scraping is unavailable. Do not start a replacement worker elsewhere.
+
 ## Run locally
 
 Use Node.js 22 or newer and the pnpm version pinned in the root package.json. On a fresh checkout run `pnpm install --frozen-lockfile` at the repository root. Then run

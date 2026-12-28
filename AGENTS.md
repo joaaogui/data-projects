@@ -11,4 +11,6 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 
 ## Housing
 
+Keep the Housing scraper source and runner exclusively on AVELL. Never copy, clone or run them on the Mac or add them to this repository.
+
 For Housing tasks, read [apps/housing/AGENTS.md](apps/housing/AGENTS.md) first, including when working from the repository root or in the shared housing contract. The [Housing guide](apps/housing/README.md) covers local setup, AVELL, data freshness, authentication and verification.

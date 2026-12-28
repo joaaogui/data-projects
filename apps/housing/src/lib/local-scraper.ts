@@ -2,9 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * The scraper workspace lives on the owner's Mac (`HOUSING_SCRAPER_DIR`). Features that need it
- * (scrape jobs, Playwright photo fallback, Cursor question queue) return null elsewhere, so a
- * Vercel deployment never depends on a local path.
+ * Only AVELL may host the scraper checkout. Leave HOUSING_SCRAPER_DIR unset
+ * on the Mac. This helper resolves a path and does not enforce host identity.
  */
 export function getLocalScraperDir(): string | null {
   if (process.env.VERCEL) return null;
