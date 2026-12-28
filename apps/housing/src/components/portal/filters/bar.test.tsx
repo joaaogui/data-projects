@@ -73,16 +73,17 @@ function applyUpdater<T>(mock: ReturnType<typeof vi.fn>, prev: T): T {
 }
 
 describe("FilterBar — row 1 (city, search, sort, view, copy)", () => {
-  it("renders the city selector with top-3 badges and the search box, without a status row", () => {
+  it("renders the city selector with compact labels, search and result count", () => {
     render(<FilterBar ctl={buildCtl()} />);
 
+    fireEvent.click(screen.getByLabelText(/^Cidade:/));
     const cityGroup = screen.getByRole("group", { name: "Cidade" });
     const bh = within(cityGroup).getByRole("button", { name: /^BH/ });
-    expect(bh.textContent).toContain("9.4");
+    expect(bh.textContent).toBe("BH");
     expect(within(cityGroup).getByRole("button", { name: "Todas" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(cityGroup).queryByRole("button", { name: /^BSB/ })).toBeNull();
     expect(screen.getByRole("searchbox", { name: "Buscar imóveis" })).toBeTruthy();
-    expect(screen.queryByTestId("results-status")).toBeNull();
+    expect(screen.getByTestId("results-status")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Limpar tudo/ })).toBeNull();
   });
 
@@ -90,11 +91,12 @@ describe("FilterBar — row 1 (city, search, sort, view, copy)", () => {
     const ctl = buildCtl({ selectableCityList: ["BH", "CP", "RJ", "BSB"], selectedCities: ["BH"] });
     render(<FilterBar ctl={ctl} />);
 
+    fireEvent.click(screen.getByLabelText(/^Cidade:/));
     const cityGroup = screen.getByRole("group", { name: "Cidade" });
     expect(within(cityGroup).getByRole("button", { name: /^BH/ }).getAttribute("aria-pressed")).toBe("true");
     expect(within(cityGroup).getByRole("button", { name: "Todas" }).getAttribute("aria-pressed")).toBe("false");
     const bsb = within(cityGroup).getByRole("button", { name: /^BSB/ });
-    expect(bsb.textContent).toContain("9.0");
+    expect(bsb.textContent).toBe("BSB");
     fireEvent.click(bsb);
     expect(ctl.handleCitySelect).toHaveBeenCalledWith("BSB");
     fireEvent.click(within(cityGroup).getByRole("button", { name: "Todas" }));
@@ -149,19 +151,19 @@ describe("FilterBar — row 1 (city, search, sort, view, copy)", () => {
 });
 
 describe("FilterBar — row 2 (Filtros, pinned requirements, presets)", () => {
-  it("applies pinned requirement chips instantly and shows their facet counts", () => {
+  it("applies pinned requirement chips instantly without facet counts", () => {
     const ctl = buildCtl({ optionCounts: { "feat:ac": 1234, "price:4500": 87 } });
     render(<FilterBar ctl={ctl} />);
     const pinned = screen.getByLabelText("Requisitos rápidos");
 
     const ac = within(pinned).getByRole("button", { name: /Ar-cond\./ });
     expect(ac.getAttribute("aria-pressed")).toBe("false");
-    expect(ac.textContent).toContain("1,2k");
+    expect(ac.textContent).not.toContain("1,2k");
     fireEvent.click(ac);
     expect(ctl.applyFilterPatch).toHaveBeenCalledWith({ requiredFeatures: ["ac"] });
 
     const price = within(pinned).getByRole("button", { name: /≤ R\$ 4\.500/ });
-    expect(price.textContent).toContain("87");
+    expect(price.textContent).not.toContain("87");
     fireEvent.click(price);
     expect(ctl.applyFilterPatch).toHaveBeenCalledWith({ minTotalMonthly: null, maxTotalMonthly: 4500 });
 
@@ -191,7 +193,7 @@ describe("FilterBar — row 2 (Filtros, pinned requirements, presets)", () => {
     render(<FilterBar ctl={ctl} />);
 
     const favorites = screen.getAllByRole("button", { name: "Favoritos (2)" })[0]!;
-    expect(favorites.textContent).toContain("2");
+    expect(favorites.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(favorites);
     expect(applyUpdater<boolean>(ctl.setOnlyFavorites as never, false)).toBe(true);
     expect(ctl.setVisibleCount).toHaveBeenCalledWith(30);
@@ -202,8 +204,8 @@ describe("FilterBar — row 2 (Filtros, pinned requirements, presets)", () => {
     expect(ctl.applyPerfeitoFilterPreset).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the active filter count on Filtros and opens the filters inline below the bar", () => {
-    render(<FilterBar ctl={buildCtl({ activeAdvancedFilterCount: 2 })} />);
+  it("shows the active filter count on Filtros and opens the filters in a dialog", () => {
+    render(<FilterBar ctl={buildCtl({ activeFilterPills: ["a","b"].map(id => ({id,label:id,onClear:vi.fn()})) })} />);
     const open = screen.getByRole("button", { name: /^Filtros/ });
     expect(open.textContent).toContain("2");
     expect(open.getAttribute("aria-expanded")).toBe("false");
@@ -213,14 +215,14 @@ describe("FilterBar — row 2 (Filtros, pinned requirements, presets)", () => {
     expect(open.getAttribute("aria-expanded")).toBe("true");
     const panel = screen.getByRole("region", { name: "Filtros" });
     expect(screen.getByTestId("filters-bar").contains(panel)).toBe(true);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("dialog").contains(panel)).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByTestId("filter-sheet")).toBeNull();
 
     fireEvent.click(open);
     expect(screen.getByTestId("filter-sheet")).toBeTruthy();
-    fireEvent.click(open);
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByTestId("filter-sheet")).toBeNull();
   });
 });
@@ -237,7 +239,7 @@ describe("FilterBar — row 3 (status and pills)", () => {
     });
     render(<FilterBar ctl={ctl} />);
 
-    expect(screen.getByTestId("results-status").textContent).toMatch(/42 de 100/);
+    expect(screen.getByTestId("results-status").textContent).toMatch(/42 imóveis/);
     fireEvent.click(screen.getByRole("button", { name: 'Remover filtro Busca: "savassi"' }));
     expect(onClearSearch).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Remover filtro ≤ R$ 4.500" }));

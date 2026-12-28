@@ -4,6 +4,7 @@ import {
   getCardPhotoUrl,
   handleImgError,
 } from "@/components/property-photo-showcase";
+import { bhPlaces, brands, closestPlaces } from "@/lib/bh-places";
 import { HIDDEN_BY_DEFAULT_CITIES, isCityVisible } from "@/lib/city-config";
 import {
   ALL_NUBANK_HUB_LOCATIONS,
@@ -74,34 +75,6 @@ const HUB_BANNER_SUBTITLE: Record<CityHubCode, string> = {
   CP: "CP · Viracopos",
   BSB: "BSB · Parque de Águas Claras",
 };
-
-// BH errands and dining references. Coordinates are approximate storefront pins.
-const BH_NEARBY_PLACES = [
-  {
-    name: "Sam’s Club Pampulha",
-    address: "Av. Presidente Carlos Luz, 4055 — Engenho Nogueira",
-    lat: -19.8786,
-    lng: -43.9894,
-    color: "#2563eb",
-    symbol: "S",
-  },
-  {
-    name: "McDonald’s Belvedere",
-    address: "Rua Maria Luiza Santiago, 90 — Santa Lúcia",
-    lat: -19.9762,
-    lng: -43.9463,
-    color: "#dc2626",
-    symbol: "M",
-  },
-  {
-    name: "McDonald’s BH Shopping",
-    address: "BR-356, 3049 — Belvedere",
-    lat: -19.9737,
-    lng: -43.9455,
-    color: "#dc2626",
-    symbol: "M",
-  },
-] as const;
 
 interface LeafletMapInstance {
   setView: (center: [number, number], zoom: number, opts?: unknown) => void;
@@ -546,6 +519,9 @@ export function PropertyMapView({
   const hubsGroupRef = useRef<LeafletLayerGroup | null>(null);
   const lineGroupRef = useRef<LeafletLayerGroup | null>(null);
 
+  const [layers, setLayers] = useState({ "Sam’s Club": true, "McDonald’s": true });
+  const showBhPlaces = selectedCity === "BH" ||
+    (selectedCity === "ALL" && properties.some(p => p.cityCode === "BH"));
   const [leafletReady, setLeafletReady] = useState<boolean>(false);
   const [mapStyle, setMapStyle] = useState<MapStyleMode>("hybrid");
   const mapStyleRef = useRef<MapStyleMode>("hybrid");
@@ -747,7 +723,7 @@ export function PropertyMapView({
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [selectedCity]);
 
   // Cleanup map on unmount
   useEffect(() => {
@@ -1097,16 +1073,16 @@ export function PropertyMapView({
     }
 
     // Show BH shopping references whenever BH is in the current map scope.
-    const showBhPlaces = selectedCity === "BH" || selectedCity === "ALL";
     if (showBhPlaces) {
-      for (const place of BH_NEARBY_PLACES) {
+      for (const place of bhPlaces) {
+        if (!layers[place.brand]) continue;
         const icon = L.divIcon({
           className: "housing-nearby-place-icon",
           html: `<div style="width:28px;height:28px;border:2px solid white;border-radius:9999px;background:${place.color};color:white;display:grid;place-items:center;font:900 12px ui-sans-serif,system-ui;box-shadow:0 2px 8px #0008">${place.symbol}</div>`,
           iconSize: [28, 28],
           iconAnchor: [14, 14],
         });
-        L.marker([place.lat, place.lng], { icon, zIndexOffset: 3500 })
+        L.marker([place.lat, place.lng], { icon, title: place.name, zIndexOffset: 3500 })
           .addTo(hubsGroup)
           .bindTooltip(
             `<div style="font-size:11px;font-weight:800">${place.name}</div><div style="font-size:10px;margin-top:2px">${place.address}</div>`,
@@ -1140,7 +1116,7 @@ export function PropertyMapView({
       propertyMarkersMapRef.current.set(key, { marker, point: item });
     }
     prevActiveKeyRef.current = currentActiveKey;
-  }, [leafletReady, resolvedItems, favoriteSet, selectedCity]);
+  }, [leafletReady, resolvedItems, favoriteSet, showBhPlaces, layers]);
 
   // Effect 2: O(1) hover/selection highlighting & connector line update without rebuilding all markers
   useEffect(() => {
@@ -1214,7 +1190,19 @@ export function PropertyMapView({
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
-      {/* Ultra-Clean Single-Row Top Bar */}
+      {showBhPlaces && (
+        <div className="flex flex-wrap items-center gap-2 border-b px-2 py-1 text-xs">
+          {brands.map(brand => (
+            <button key={brand} type="button" aria-pressed={layers[brand]}
+              onClick={() => setLayers(old => ({ ...old, [brand]: !old[brand] }))}
+              className="rounded-full border px-3 py-1.5 aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+              {brand}
+            </button>
+          ))}
+          <a className="ml-auto text-[10px] underline" href="https://www.openstreetmap.org/copyright"
+            target="_blank" rel="noreferrer">© OpenStreetMap</a>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-1.5 border-b bg-card/95 px-2 py-1 text-xs backdrop-blur-xs z-20 overflow-x-auto whitespace-nowrap">
         {/* Quick City-Hub Jump Buttons */}
         <div className="flex items-center gap-1 shrink-0">
@@ -1496,6 +1484,18 @@ export function PropertyMapView({
                   </div>
                 </div>
 
+                {activePreviewItem.prop.cityCode === "BH" && (layers["Sam’s Club"] || layers["McDonald’s"]) && (
+                  <div className="flex flex-wrap gap-x-2 text-[11px] text-muted-foreground">
+                    <span>Em linha reta (aprox.)</span>
+                    {closestPlaces(activePreviewItem.rawLat, activePreviewItem.rawLng)
+                      .filter(place => layers[place.brand]).map(place => (
+                        <button key={place.brand} type="button" className="underline"
+                          title={place.address} onClick={() => mapInstanceRef.current?.flyTo([place.lat, place.lng], 16)}>
+                          {place.brand} · {place.km.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km
+                        </button>
+                      ))}
+                  </div>
+                )}
                 <h4 className="truncate text-xs font-bold">
                   {activePreviewItem.prop.neighborhood} —{" "}
                   {activePreviewItem.prop.street}

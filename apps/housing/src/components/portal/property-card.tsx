@@ -509,7 +509,7 @@ export const PropertyCard = memo(function PropertyCard({
             </div>
           </div>
 
-          {prop.neighborhoodResearch && (
+          {isExpanded && prop.neighborhoodResearch && (
             <NeighborhoodResearchStrip
               summary={prop.neighborhoodResearch}
               neighborhood={prop.neighborhood}
@@ -535,12 +535,12 @@ export const PropertyCard = memo(function PropertyCard({
               >
                 {prop.cardTags.floorTag.label}
               </span>
-            ) : (
+            ) : isExpanded && (
               <span className="rounded-md border border-dashed border-muted-foreground/35 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                 Andar não informado
               </span>
             )}
-            {prop.cardTags.greenTags.map((tag) => (
+            {prop.cardTags.greenTags.slice(0, isExpanded ? undefined : 1).map((tag) => (
               <span
                 key={`green-${tag}`}
                 className="rounded-md border border-emerald-600/30 bg-emerald-500/12 px-2.5 py-0.5 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200"

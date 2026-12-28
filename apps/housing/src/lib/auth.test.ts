@@ -1,16 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  AUTH_COOKIE_NAME,
   authenticateCredentials,
   authSession,
   changePassword,
-  createAuthAccount,
   isAuthenticated,
-  newSessionToken,
   requireAuth,
   sanitizeNextPath,
-  saveAccount,
-  sessionHashFor,
 } from "./auth";
 
 function req(headers: Record<string, string> = {}): Request {
@@ -34,27 +29,11 @@ describe("auth", () => {
     expect(await isAuthenticated(req({ "x-housing-token": "wrong" }))).toBe(false);
   });
 
-  it("requires changing the first admin password before protected actions", async () => {
-    await saveAccount(createAuthAccount("admin", "admin", true));
-    const result = await authenticateCredentials("admin", "admin");
-    expect(result?.account.mustChangePassword).toBe(true);
-    const sessionToken = newSessionToken();
-    await saveAccount({
-      ...result!.account,
-      sessionHash: sessionHashFor(sessionToken),
-    });
-    const request = req({ cookie: `${AUTH_COOKIE_NAME}=${sessionToken}` });
-
-    expect(await authSession(request)).toMatchObject({
-      configured: true,
-      authenticated: false,
-      mustChangePassword: true,
-    });
-    expect((await requireAuth(request))?.status).toBe(403);
-
-    const changed = await changePassword(request, "admin", "a-longer-private-password");
-    expect(changed).not.toBeNull();
-    expect(await isAuthenticated(req({ cookie: `${AUTH_COOKIE_NAME}=${changed!.sessionToken}` }))).toBe(true);
+  it("rejects default credentials and missing sessions", async () => {
+    expect(await authenticateCredentials("admin", "admin")).toBeNull();
+    expect((await requireAuth(req()))?.status).toBe(401);
+    expect((await authSession(req())).authenticated).toBe(false);
+    expect(await changePassword(req(), "admin", "unavailable")).toBeNull();
   });
 
   it("only redirects to same-origin paths", () => {

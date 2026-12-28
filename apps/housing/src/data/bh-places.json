@@ -1,0 +1,149 @@
+[
+  {
+    "name": "McDonald’s",
+    "address": "Rua Curvelo 10",
+    "lat": -19.9133454,
+    "lng": -43.9286881,
+    "source": "node/321027824"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.9193811,
+    "lng": -43.9381619,
+    "source": "node/1000464464"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.9224076,
+    "lng": -43.9400038,
+    "source": "node/1000464469"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Avenida Getúlio Vargas 1300",
+    "lat": -19.9377239,
+    "lng": -43.9352272,
+    "source": "node/1087057014"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Avenida Prudente de Morais 1150",
+    "lat": -19.945851,
+    "lng": -43.949464,
+    "source": "node/1449295119"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.9458785,
+    "lng": -43.9350717,
+    "source": "node/9690460172"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -20.0604309,
+    "lng": -43.9774262,
+    "source": "node/12997766995"
+  },
+  {
+    "name": "Sam’s Club Contagem",
+    "address": "Avenida General David Sarnoff 5100",
+    "lat": -19.9476828,
+    "lng": -44.0215103,
+    "source": "way/23484416"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.8733617,
+    "lng": -43.9772736,
+    "source": "way/31489490"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Avenida Engenheiro Carlos Goulart 21",
+    "lat": -19.9681203,
+    "lng": -43.9627944,
+    "source": "way/108334387"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Avenida Cristiano Machado 1901",
+    "lat": -19.8912562,
+    "lng": -43.929043,
+    "source": "way/447930442"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.9328917,
+    "lng": -43.9509546,
+    "source": "way/547310509"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.961783,
+    "lng": -44.0497736,
+    "source": "way/580676370"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.9293911,
+    "lng": -43.972115,
+    "source": "way/715394965"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.9434483,
+    "lng": -43.9240051,
+    "source": "way/764290961"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.8753722,
+    "lng": -43.9930183,
+    "source": "way/764292151"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Avenida General David Sarnoff 1000",
+    "lat": -19.947745,
+    "lng": -44.02609,
+    "source": "way/1374825598"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Rua Doutor Cassiano 363",
+    "lat": -19.9152978,
+    "lng": -44.0812193,
+    "source": "way/1375420570"
+  },
+  {
+    "name": "McDonald’s",
+    "address": "Grande BH",
+    "lat": -19.9739385,
+    "lng": -43.9470228,
+    "source": "relation/20823122"
+  },
+  {
+    "name": "Sam’s Club Pampulha",
+    "address": "Av. Presidente Carlos Luz, 4055 · complexo Carrefour (aprox.)",
+    "lat": -19.8748644,
+    "lng": -43.9782694,
+    "source": "way/327651265"
+  },
+  {
+    "name": "McDonald’s BH Shopping",
+    "address": "BR-356, 3049 · shopping (aprox.)",
+    "lat": -19.9737,
+    "lng": -43.9455,
+    "source": "manual"
+  }
+]

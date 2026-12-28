@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrapeStatus, useSnapshotRefresh } from "./use-scrape-status";
 import { isAwaitingDetailedAnswer } from "@/lib/chat-text";
 import {
   createFilterStore,
@@ -344,13 +345,8 @@ export function usePortalController({
     "SP",
   ]);
   const [customSearchUrl, setCustomSearchUrl] = useState<string>("");
-  const [scrapeStatus, setScrapeStatus] = useState<ScrapeJobStatus>({
-    jobId: "none",
-    status: "idle",
-  });
   const [isStartingScrape, setIsStartingScrape] = useState<boolean>(false);
   const [scrapeStartError, setScrapeStartError] = useState<string | null>(null);
-  const prevScrapeStatusRef = useRef<ScrapeJobStatus["status"]>("idle");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [galleryState, setGalleryState] = useState<{
     property: EvaluatedProperty;
@@ -1113,6 +1109,9 @@ export function usePortalController({
 
   const [refreshTick, setRefreshTick] = useState<number>(0);
 
+  const reloadListings = useCallback(() => setRefreshTick(t => t + 1), []);
+  useSnapshotRefresh(meta.updatedAt ?? undefined, reloadListings);
+
   const refreshDatasetFromServer = useCallback(async () => {
     setIsRefreshing(true);
     try {
@@ -1133,35 +1132,8 @@ export function usePortalController({
     }
   }, [applySharedPreferencesToState]);
 
-  const fetchScrapeStatus = useCallback(async () => {
-    try {
-      const res = await fetch("/api/scrape/status", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as ScrapeJobStatus;
-      setScrapeStatus(data);
-      if (
-        prevScrapeStatusRef.current === "running" &&
-        data.status === "completed"
-      ) {
-        void refreshDatasetFromServer();
-      }
-      prevScrapeStatusRef.current = data.status;
-    } catch {
-      // Ignore polling errors
-    }
-  }, [refreshDatasetFromServer]);
-
-  useEffect(() => {
-    void fetchScrapeStatus();
-  }, [fetchScrapeStatus]);
-
-  useEffect(() => {
-    if (scrapeStatus.status !== "running") return;
-    const interval = setInterval(() => {
-      void fetchScrapeStatus();
-    }, 1500);
-    return () => clearInterval(interval);
-  }, [scrapeStatus.status, fetchScrapeStatus]);
+  const { scrapeStatus, setScrapeStatus, prevScrapeStatusRef } =
+    useScrapeStatus(refreshDatasetFromServer);
 
   const qaMutationSeqRef = useRef<number>(0);
   const lastQaMutationAtRef = useRef<number>(0);

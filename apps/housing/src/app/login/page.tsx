@@ -23,9 +23,6 @@ export default async function LoginPage({
       <p className="mb-3 text-sm text-slate-400">
         Entre para usar perguntas, favoritos, filtros salvos e atualização de anúncios.
       </p>
-      <p className="mb-5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-        Primeiro acesso: admin / admin. Você precisará definir uma nova senha antes de continuar.
-      </p>
       <form method="post" action="/api/auth/login" className="flex flex-col gap-3">
         <input type="hidden" name="next" value={nextPath} />
         <label className="flex flex-col gap-1 text-sm">

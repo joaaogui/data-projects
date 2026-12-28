@@ -32,11 +32,18 @@ export interface LoadedSnapshot {
 }
 
 const POINTER_TTL_MS = 30_000;
+// An optional local copy of the published data keeps development writes isolated.
+const localSnapshot = (name: string) =>
+  process.env.NODE_ENV === "development" && process.env.HOUSING_SNAPSHOT_SOURCE !== "file"
+    ? [join(process.cwd(), ".next/cache/housing-data/current", name), join(process.cwd(), ".next/cache/housing-data", name)]
+    : [];
 const SNAPSHOT_FILES = [
+  ...localSnapshot("snapshot.json"),
   join(process.cwd(), "src/data/seed-snapshot.json"),
   join(process.cwd(), "apps/housing/src/data/seed-snapshot.json"),
 ];
 const GALLERY_FILES = [
+  ...localSnapshot("photos.json"),
   join(process.cwd(), "src/data/photos-cache.json"),
   join(process.cwd(), "apps/housing/src/data/photos-cache.json"),
 ];

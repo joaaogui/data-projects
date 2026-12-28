@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 /** Sheet controls are ≥ 44 px tall on touch screens; the bar keeps a compact 32 px. */
 const TOUCH = "min-h-11 sm:min-h-8";
@@ -156,7 +156,7 @@ export function Section({
   title,
   activeCount,
   summary,
-  defaultOpen = true,
+  defaultOpen = false,
   children,
 }: {
   title: string;
@@ -165,31 +165,25 @@ export function Section({
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen || activeCount > 0);
-  const id = useId();
   return (
-    <section className="border-b py-3.5 last:border-b-0">
-      <h3>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen((v) => !v)}
-          className={`flex w-full items-center justify-between gap-2 text-left text-[13px] font-bold ${TOUCH}`}
-        >
-          <span>{title}</span>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-            {activeCount > 0 ? `${activeCount} ${activeCount === 1 ? "ativo" : "ativos"}` : !open ? summary : null}
-            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
-          </span>
-        </button>
-      </h3>
-      {open && (
-        <div id={id} className="mt-2 flex flex-col gap-3">
-          {children}
-        </div>
-      )}
-    </section>
+    <details name="housing-filter-category" open={defaultOpen}
+      className="group/category border-b last:border-b-0"
+      onToggle={(event) => {
+        if (event.currentTarget.open) {
+          event.currentTarget.querySelector("summary")?.scrollIntoView?.({ block: "nearest" });
+        }
+      }}>
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 text-sm font-semibold hover:text-primary">
+        <span className="flex-1">{title}</span>
+        {activeCount > 0 ? (
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{activeCount}</span>
+        ) : (
+          <span className="hidden text-xs font-normal text-muted-foreground sm:inline group-open/category:invisible">{summary}</span>
+        )}
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-open/category:rotate-180" />
+      </summary>
+      <div className="flex flex-col gap-4 pb-5">{children}</div>
+    </details>
   );
 }
 

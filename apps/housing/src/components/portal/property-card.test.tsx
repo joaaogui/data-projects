@@ -357,7 +357,7 @@ describe("PropertyCard — card states", () => {
     expect(container.textContent).toContain("Desativado / Alugado");
     expect(screen.getByText("Retido pelas barreiras:")).toBeTruthy();
     expect(screen.getByText("Modernidade baixa")).toBeTruthy();
-    expect(screen.getByText("Andar não informado")).toBeTruthy();
+    expect(screen.queryByText("Andar não informado")).toBeNull();
     expect(screen.getByText("Alerta de Segurança na Rua")).toBeTruthy();
   });
 
@@ -411,6 +411,8 @@ describe("PropertyCard — neighbourhood research strip", () => {
       }),
     });
     rerender(<PropertyCard {...props} />);
+    expect(screen.queryByTestId("neighborhood-research-strip")).toBeNull();
+    rerender(<PropertyCard {...props} isExpanded />);
     const strip = screen.getByTestId("neighborhood-research-strip");
     expect(strip.textContent).toContain("Vida urbana 7.0/10");
     expect(strip.textContent).not.toMatch(/Marista/);

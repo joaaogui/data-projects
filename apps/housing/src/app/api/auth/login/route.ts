@@ -2,10 +2,8 @@ import { enforceRateLimit, loginSchema, parseWith } from "@/lib/api-guards";
 import {
   authenticateCredentials,
   cookieOptions,
-  newSessionToken,
+  AUTH_COOKIE_NAME,
   sanitizeNextPath,
-  saveAccount,
-  sessionHashFor,
 } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
@@ -52,18 +50,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Usuário ou senha inválidos." }, { status: 401 });
   }
 
-  const sessionToken = newSessionToken();
-  const account = {
-    ...result.account,
-    sessionHash: sessionHashFor(sessionToken),
-    updatedAt: new Date().toISOString(),
-  };
-  await saveAccount(account);
-
-  const next = account.mustChangePassword ? `/change-password?next=${encodeURIComponent(nextPath)}` : nextPath;
   const response = isForm
-    ? NextResponse.redirect(new URL(next, request.url), 303)
-    : NextResponse.json({ ok: true, mustChangePassword: account.mustChangePassword });
-  response.cookies.set("housing_session", sessionToken, cookieOptions());
+    ? NextResponse.redirect(new URL(nextPath, request.url), 303)
+    : NextResponse.json({ ok: true });
+  response.cookies.set(AUTH_COOKIE_NAME, result.sessionToken, cookieOptions());
   return response;
 }

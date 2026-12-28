@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const limited = enforceRateLimit(request, "auth-password", 5, 15 * 60_000);
   if (limited) return limited;
-  const unauthorized = await requireAuth(request, { allowPasswordChange: true });
+  const unauthorized = await requireAuth(request);
   if (unauthorized) return unauthorized;
 
   const contentType = request.headers.get("content-type") ?? "";

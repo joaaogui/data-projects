@@ -10,7 +10,9 @@ import {
   toQueryFilters,
   type PropertyQueryRequest,
 } from "@/lib/property-query";
-import { loadSharedPreferences } from "@/lib/preferences-store";
+import { headers } from "next/headers";
+import { isAuthenticated } from "@/lib/auth";
+import { normalizePreferences, loadSharedPreferences } from "@/lib/preferences-store";
 import { weightsSchemaVersion } from "@/lib/saved-views";
 import { sanitizeAndMigrateWeights } from "@/lib/scoring-engine";
 import { getDatasetMeta, getScoredProperties } from "@/lib/server-scoring";
@@ -30,7 +32,10 @@ export default async function HousingHomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [preferences, params] = await Promise.all([loadSharedPreferences(), searchParams]);
+  const signedIn = await isAuthenticated(new Request("http://localhost/", { headers: await headers() }));
+  const [preferences, params] = await Promise.all([
+    signedIn ? loadSharedPreferences() : normalizePreferences(null), searchParams,
+  ]);
   // Filters in the URL (shared link, back/forward) win over the saved ones.
   const urlFilters = filtersFromSearch(toSearch(params));
   const state = urlFilters ?? parseExplorerFiltersObject(preferences.filters);

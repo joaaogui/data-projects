@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "@data-projects/ui";
 import {
   Radar,
@@ -22,6 +23,13 @@ export function PortalHeader({ ctl }: { ctl: PortalController }) {
     showScrapeDrawer,
     showSlidersDrawer,
   } = ctl;
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const stale = meta.updatedAt && now - Date.parse(meta.updatedAt) > 36 * 3600_000;
   return (
     <>
       {/* Compact Top Header */}
@@ -112,6 +120,7 @@ export function PortalHeader({ ctl }: { ctl: PortalController }) {
               <span className="hidden sm:inline-block rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
                 BH · CP · RJ
               </span>
+              {stale && <span role="status" className="text-xs font-semibold text-amber-700 dark:text-amber-300">Base há mais de 36 h sem atualização</span>}
               {meta.updatedAt && (
                 <span
                   title={`Snapshot gerado em ${meta.updatedAt} (fonte: ${meta.source})`}
@@ -146,7 +155,7 @@ export function PortalHeader({ ctl }: { ctl: PortalController }) {
               )}
             </div>
             <p className="text-xs text-muted-foreground hidden sm:block">
-              Ranking dinâmico de imóveis e bairros avaliados em tempo real
+              {meta.source === "neon" ? "Base online" : "Cópia local"}
             </p>
           </div>
         </div>

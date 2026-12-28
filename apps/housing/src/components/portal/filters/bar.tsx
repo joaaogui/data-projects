@@ -2,13 +2,15 @@
 
 import { Chip } from "@/components/portal/filters/controls";
 import { FilterSheet } from "@/components/portal/filters/sheet";
-import { SheetViews, ViewsMenu } from "@/components/portal/filters/views";
+import { ViewsMenu } from "@/components/portal/filters/views";
 import type { PortalController } from "@/components/portal/use-portal-controller";
 import { PINNED_OPTIONS } from "@/lib/filter-options";
 import { SORT_BY_OPTIONS, type SortByOption } from "@/lib/property-filters";
 import {
   ArrowUpDown,
   Check,
+  ChevronDown,
+  MapPin,
   Clock,
   Columns2,
   Copy,
@@ -28,7 +30,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 
 const PINNED_ICONS: Record<string, ReactNode> = {
   "price:4500": <Wallet className="h-3.5 w-3.5" />,
@@ -40,10 +42,6 @@ const PINNED_ICONS: Record<string, ReactNode> = {
   "feat:doorman_24h": <ShieldCheck className="h-3.5 w-3.5" />,
   "feat:free_parking": <SquareParking className="h-3.5 w-3.5" />,
 };
-
-function Divider({ className = "" }: { className?: string }) {
-  return <span aria-hidden="true" className={`h-6 w-px shrink-0 bg-border ${className}`} />;
-}
 
 function SortSelect({ ctl }: { ctl: PortalController }) {
   const { sortBy, setSortBy } = ctl;
@@ -75,7 +73,7 @@ function ViewToggle({ ctl }: { ctl: PortalController }) {
     { value: "map" as const, label: "Só mapa", icon: <MapIcon className="h-3.5 w-3.5" />, mobile: true },
   ];
   return (
-    <div role="group" aria-label="Visualização" className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border bg-background p-0.5">
+    <div role="group" aria-label="Visualização" className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border bg-background p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -98,7 +96,7 @@ function ViewToggle({ ctl }: { ctl: PortalController }) {
 function CitySelector({ ctl }: { ctl: PortalController }) {
   const { selectableCityList, selectedCities, handleCitySelect, cityTop3ByCode } = ctl;
   return (
-    <div role="group" aria-label="Cidade" className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border bg-background p-0.5">
+    <div role="group" aria-label="Cidade" className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border bg-background p-0.5">
       {(["ALL", ...selectableCityList] as const).map((city) => {
         const selected = city === "ALL" ? selectedCities.length === 0 : selectedCities.includes(city);
         const info = city === "ALL" ? undefined : cityTop3ByCode.get(city);
@@ -113,12 +111,11 @@ function CitySelector({ ctl }: { ctl: PortalController }) {
                 : `${info?.cityName ?? city}${info ? ` — top 3 bairros ${info.top3Avg.toFixed(2)} (${info.top3Names.join(", ")})` : ""} · clique para combinar cidades`
             }
             onClick={() => handleCitySelect(city)}
-            className={`inline-flex h-8 items-center rounded-md px-2.5 text-xs font-semibold transition-colors sm:h-7 ${
+            className={`inline-flex h-8 items-center rounded-md px-3 text-xs font-semibold transition-colors sm:h-9 ${
               selected ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {city === "ALL" ? "Todas" : city}
-            {info && <span className="ml-1 font-mono text-[10px] font-medium opacity-70">{info.top3Avg.toFixed(1)}</span>}
           </button>
         );
       })}
@@ -128,7 +125,7 @@ function CitySelector({ ctl }: { ctl: PortalController }) {
 
 export function FilterBar({ ctl }: { ctl: PortalController }) {
   const {
-    activeAdvancedFilterCount,
+
     activeFilterPills,
     applyFilterPatch,
     applyPerfeitoFilterPreset,
@@ -140,18 +137,24 @@ export function FilterBar({ ctl }: { ctl: PortalController }) {
     isPerfeitoPresetActive,
     onlyFavorites,
     onlyIneligible,
-    optionCounts,
+
     resetAllFilters,
     searchQuery,
     setOnlyFavorites,
     setSearchQuery,
     setVisibleCount,
     showIneligible,
-    totalBasePoolCount,
+
     visibleFavoriteCount,
   } = ctl;
   const [sheetOpen, setSheetOpen] = useState(false);
-  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const closeSheet = useCallback(() => {
+    if (dialog.current?.close) dialog.current.close();
+    else dialog.current?.removeAttribute("open");
+    setSheetOpen(false);
+  }, []);
+  const cityLabel = ctl.selectedCities.length === 0 ? "Todas" : ctl.selectedCities.join(" + ");
 
   const copyButton = (
     <button
@@ -197,24 +200,38 @@ export function FilterBar({ ctl }: { ctl: PortalController }) {
         setOnlyFavorites((v) => !v);
         setVisibleCount(30);
       }}
-      className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors sm:h-8 ${
+      className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors ${
         onlyFavorites ? "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-200" : "bg-card hover:bg-secondary"
       }`}
     >
-      <Heart className={`h-3.5 w-3.5 ${visibleFavoriteCount > 0 || onlyFavorites ? "fill-rose-500 text-rose-500" : "text-muted-foreground"}`} />
-      <span>{visibleFavoriteCount}</span>
+      <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? "fill-rose-500 text-rose-500" : "text-muted-foreground"}`} />
+      <span className="hidden xl:inline">Favoritos</span>
     </button>
   );
 
-  const hasPills = activeFilterPills.length > 0;
-
   return (
-    <>
-      <div className="flex flex-col gap-2.5 rounded-xl border bg-card p-2.5 shadow-2xs sm:p-3" data-testid="filters-bar">
-        {/* Row 1: where · what · how to see */}
-        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
-          <CitySelector ctl={ctl} />
-          <div className="relative order-last w-full sm:order-none sm:w-auto sm:min-w-[200px] sm:flex-1">
+    <div data-testid="filters-bar" className="rounded-2xl border bg-card p-3 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full min-w-0 items-center gap-2 md:w-auto md:flex-1">
+          <details className="group relative" onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+          }} onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
+          }}>
+            <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border px-3 text-sm font-semibold hover:bg-secondary" aria-label={`Cidade: ${cityLabel}`}>
+              <MapPin className="size-4 text-primary" />
+              {ctl.selectedCities.length > 1 ? `${ctl.selectedCities.length} cidades` : cityLabel}
+              <ChevronDown className="size-3.5 group-open:rotate-180" />
+            </summary>
+            <div className="absolute left-0 z-40 mt-2 w-64 rounded-xl border bg-card p-3 shadow-lg">
+              <p className="mb-2 text-xs text-muted-foreground">Selecione uma ou mais cidades</p>
+              <CitySelector ctl={ctl} />
+            </div>
+          </details>
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
@@ -223,9 +240,9 @@ export function FilterBar({ ctl }: { ctl: PortalController }) {
                 setSearchQuery(e.target.value);
                 setVisibleCount(30);
               }}
-              placeholder="Rua, bairro, condomínio, ID…"
+              placeholder="Buscar bairro, rua ou condomínio…"
               aria-label="Buscar imóveis"
-              className="h-10 w-full rounded-lg border bg-background pl-8 pr-7 text-xs focus:outline-hidden focus:ring-2 focus:ring-primary sm:h-8"
+              className="h-10 w-full rounded-xl border bg-background pl-8 pr-7 text-sm focus:outline-hidden focus:ring-2 focus:ring-primary"
             />
             {searchQuery && (
               <button
@@ -238,94 +255,37 @@ export function FilterBar({ ctl }: { ctl: PortalController }) {
               </button>
             )}
           </div>
-          <div className="hidden items-center gap-2 sm:flex">
-            <SortSelect ctl={ctl} />
-            <ViewToggle ctl={ctl} />
-            {copyButton}
-          </div>
         </div>
-
-        {/* Row 2: Filtros + pinned requirements (instant) + Perfeito / favoritos / visões */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSheetOpen((v) => !v)}
-            aria-expanded={sheetOpen}
-            aria-controls="filters-inline-panel"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 sm:h-8"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filtros
-            {activeAdvancedFilterCount > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-foreground px-1 font-mono text-[10px] font-bold text-primary">
-                {activeAdvancedFilterCount}
-              </span>
-            )}
-          </button>
-          <Divider />
-          <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none]" aria-label="Requisitos rápidos">
-            {PINNED_OPTIONS.map((opt) => (
-              <Chip
-                key={opt.id}
-                size="bar"
-                icon={PINNED_ICONS[opt.id]}
-                active={opt.isActive(filterState)}
-                count={optionCounts?.[opt.id]}
-                onClick={() => applyFilterPatch(opt.toggle(filterState))}
-              >
-                {opt.label}
-              </Chip>
-            ))}
-          </div>
-          <div className="hidden items-center gap-2 sm:flex">
-            <Divider />
-            {perfeito}
-            {favorites}
-            <ViewsMenu ctl={ctl} />
-          </div>
+        <button type="button" aria-expanded={sheetOpen} aria-haspopup="dialog"
+          onClick={() => { setSheetOpen(true); if (dialog.current?.showModal) dialog.current.showModal(); else dialog.current?.setAttribute("open", ""); }}
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
+          <SlidersHorizontal className="size-4" /> Filtros
+          {activeFilterPills.length > 0 && <span className="rounded-full bg-white/20 px-1.5 text-xs">{activeFilterPills.length}</span>}
+        </button>
+        {favorites}
+        <div className="ml-auto flex items-center gap-2">
+          <SortSelect ctl={ctl} />
+          <ViewToggle ctl={ctl} />
         </div>
+      </div>
 
-        {sheetOpen && (
-          <FilterSheet
-            ctl={ctl}
-            variant="inline"
-            id="filters-inline-panel"
-            onClose={closeSheet}
-            header={(draft) => <SheetViews ctl={ctl} draft={draft} />}
-          />
-        )}
-
-        {/* Mobile row: presets, sort and view */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:hidden">
-          {perfeito}
-          {favorites}
-          <ViewsMenu ctl={ctl} />
-          <div className="ml-auto flex min-w-0 items-center gap-1.5">
-            <SortSelect ctl={ctl} />
-            <ViewToggle ctl={ctl} />
-          </div>
-        </div>
-
-        {/* Row 3: status + removable pills (only when something is active) */}
-        {hasPills && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-[11px] text-muted-foreground" data-testid="results-status">
-                <strong className="text-foreground">{filteredTotal.toLocaleString("pt-BR")}</strong> de{" "}
-                {totalBasePoolCount.toLocaleString("pt-BR")}
-                {!showIneligible && !onlyIneligible && ineligibleActiveCount > 0 && (
-                  <>
-                    {" · "}
-                    <button
-                      type="button"
-                      onClick={() => applyFilterPatch({ onlyIneligible: true, showIneligible: true })}
-                      className="font-semibold text-primary underline underline-offset-2"
-                    >
-                      {ineligibleActiveCount} retidos
-                    </button>
-                  </>
-                )}
-              </span>
+      <details className="group mt-2">
+        <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-xs text-muted-foreground hover:text-foreground">
+          <strong data-testid="results-status" className="text-foreground">{filteredTotal.toLocaleString("pt-BR")} imóveis</strong>
+          {activeFilterPills.length > 0 && (
+            <span className="min-w-0 flex-1 truncate text-muted-foreground group-open:hidden"
+              title={activeFilterPills.map(p => p.label).join(" · ")}>
+              {activeFilterPills.slice(0, 2).map(p => p.label).join(" · ")}
+              {activeFilterPills.length > 2 && " +" + (activeFilterPills.length - 2)}
+            </span>
+          )}
+          <span className="ml-auto shrink-0 group-open:hidden">Atalhos e filtros</span>
+          <span className="ml-auto hidden group-open:inline">Recolher</span>
+          <ChevronDown className="size-4 group-open:rotate-180" />
+        </summary>
+        <div className="mt-2 flex flex-col gap-3 border-t pt-3">
+          {activeFilterPills.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {activeFilterPills.map((pill) => (
                 <button
                   key={pill.id}
@@ -347,10 +307,39 @@ export function FilterBar({ ctl }: { ctl: PortalController }) {
               <RotateCcw className="h-3 w-3" />
               Limpar tudo
             </button>
+          </div>}
+          <div className="flex flex-wrap gap-2" aria-label="Requisitos rápidos">
+            {PINNED_OPTIONS.map((opt) => (
+              <Chip
+                key={opt.id}
+                size="bar"
+                icon={PINNED_ICONS[opt.id]}
+                active={opt.isActive(filterState)}
+                onClick={() => applyFilterPatch(opt.toggle(filterState))}
+              >
+                {opt.label}
+              </Chip>
+            ))}
           </div>
-        )}
-      </div>
-    </>
+          <div className="flex flex-wrap items-center gap-2">
+            {perfeito}
+            {copyButton}
+            {!showIneligible && !onlyIneligible && ineligibleActiveCount > 0 && (
+              <button type="button" className="text-xs text-muted-foreground underline"
+                onClick={() => applyFilterPatch({ onlyIneligible: true, showIneligible: true })}>
+                {ineligibleActiveCount} retidos
+              </button>
+            )}
+            <div className="ml-auto"><ViewsMenu ctl={ctl} /></div>
+          </div>
+        </div>
+      </details>
+
+      <dialog ref={dialog} aria-label="Filtros" onClose={() => setSheetOpen(false)}
+        onClick={(e) => { if (e.target === e.currentTarget) closeSheet(); }}
+        className="m-auto w-[min(32rem,96vw)] max-w-none rounded-2xl bg-card p-0 text-foreground shadow-xl backdrop:bg-black/40">
+        {sheetOpen && <FilterSheet ctl={ctl} variant="inline" onClose={closeSheet} />}
+      </dialog>
+    </div>
   );
 }
-

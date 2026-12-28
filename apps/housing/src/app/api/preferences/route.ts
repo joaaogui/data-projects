@@ -33,6 +33,8 @@ function preferencesEtag(updatedAt: string): string {
 }
 
 export async function GET(request: Request) {
+  const denied = await requireAuth(request);
+  if (denied) return denied;
   const t0 = performance.now();
   try {
     const preferences = await loadSharedPreferences();

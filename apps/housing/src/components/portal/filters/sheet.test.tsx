@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { createFilterStore } from "@/components/portal/filter-store";
@@ -44,7 +44,7 @@ function applyDraft(ctl: ReturnType<typeof buildCtl>): FilterState {
 }
 
 function openSection(title: RegExp) {
-  fireEvent.click(screen.getByRole("button", { name: title }));
+  fireEvent.click(screen.getByText(title).closest("summary")!);
 }
 
 describe("FilterSheet — live count, apply and close", () => {
@@ -58,10 +58,7 @@ describe("FilterSheet — live count, apply and close", () => {
       expect.objectContaining({ mode: "count", weights: ctl.queryWeights, favorites: ["quintoandar:1"] }),
       expect.any(AbortSignal),
     );
-    // Facet counts from the count query land on the matching chips.
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /^Ar-condicionado/ }).textContent).toContain("12"),
-    );
+    expect(screen.getByRole("button", { name: /^Ar-condicionado/ }).textContent).toBe("Ar-condicionado");
   });
 
   it("uses the singular for a single result", async () => {
@@ -242,7 +239,7 @@ describe("FilterSheet — Anúncio (collapsed by default)", () => {
   it("drives listing age presets, custom dates, new entries, platform and status", () => {
     const ctl = buildCtl();
     renderSheet(ctl);
-    expect(screen.queryByRole("button", { name: "≤ 7 dias" })).toBeNull();
+    expect(screen.getByText("≤ 7 dias").closest("details")?.open).toBe(false);
     openSection(/^Anúncio/);
 
     fireEvent.click(screen.getByRole("button", { name: "≤ 7 dias" }));
@@ -296,10 +293,7 @@ describe("FilterSheet — Avançado (collapsed by default)", () => {
   });
 
   it("toggles hidden-by-default cities through the portal and syncs the draft location scope", () => {
-    const ctl = buildCtl({}, { enabledHiddenCities: ["BSB"] });
-    ctl.handleToggleHiddenCity.mockImplementation(() =>
-      ctl.filterStore.setState({ enabledHiddenCities: ["BSB", "SP"], selectedCities: ["SP"] }),
-    );
+    const ctl = buildCtl({ enabledHiddenCities: ["BSB"], selectedCities: [] });
     renderSheet(ctl);
     openSection(/^Avançado/);
 
@@ -312,7 +306,7 @@ describe("FilterSheet — Avançado (collapsed by default)", () => {
     expect(screen.getByText(/São Paulo \(capital\)/)).toBeTruthy();
 
     fireEvent.click(sp);
-    expect(ctl.handleToggleHiddenCity).toHaveBeenCalledWith("SP");
-    expect(applyDraft(ctl)).toMatchObject({ enabledHiddenCities: ["BSB", "SP"], selectedCities: ["SP"] });
+    expect(ctl.handleToggleHiddenCity).not.toHaveBeenCalled();
+    expect(applyDraft(ctl)).toMatchObject({ enabledHiddenCities: ["SP", "BSB"], selectedCities: [] });
   });
 });

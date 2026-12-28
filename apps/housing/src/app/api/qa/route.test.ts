@@ -654,7 +654,7 @@ interface QaItem {
 describe("GET/POST /api/qa", () => {
   it("serves the last known (empty) items when the database load fails", async () => {
     dbMocks.execute.mockRejectedValueOnce(new Error("db down"));
-    const res = await GET(new Request("http://localhost/api/qa"));
+    const res = await GET(new Request("http://localhost/api/qa", { headers: { "x-housing-token": QA_TEST_TOKEN } }));
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ ok: true, items: [] });
   });
@@ -669,7 +669,7 @@ describe("GET/POST /api/qa", () => {
       propertySnapshot: { neighborhood: "Lourdes" },
     };
     dbMocks.state.items = [seedItem, { nope: true }, "junk"];
-    const res = await GET(new Request("http://localhost/api/qa"));
+    const res = await GET(new Request("http://localhost/api/qa", { headers: { "x-housing-token": QA_TEST_TOKEN } }));
     const json = (await res.json()) as { items: QaItem[] };
     expect(json.items).toHaveLength(1);
     expect(json.items[0]).toMatchObject({ id: "db-1", status: "pending" });
@@ -690,7 +690,7 @@ describe("GET/POST /api/qa", () => {
     await expect(deleted.json()).resolves.toEqual({ ok: false, error: "insert failed" });
 
     // The failed delete must not linger in this instance's cache.
-    const afterFailure = (await (await GET(new Request("http://localhost/api/qa"))).json()) as {
+    const afterFailure = (await (await GET(new Request("http://localhost/api/qa", { headers: { "x-housing-token": QA_TEST_TOKEN } }))).json()) as {
       items: QaItem[];
     };
     expect(afterFailure.items).toMatchObject([{ id: "db-1", answer: "resposta via banco" }]);
@@ -704,7 +704,7 @@ describe("GET/POST /api/qa", () => {
     expect(cleared.status).toBe(200);
     await expect(cleared.json()).resolves.toEqual({ ok: true, items: [] });
 
-    const res = await GET(new Request("http://localhost/api/qa"));
+    const res = await GET(new Request("http://localhost/api/qa", { headers: { "x-housing-token": QA_TEST_TOKEN } }));
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toContain("no-store");
     const etag = res.headers.get("etag");
@@ -712,7 +712,7 @@ describe("GET/POST /api/qa", () => {
     await expect(res.json()).resolves.toEqual({ ok: true, items: [] });
 
     const cached = await GET(
-      new Request("http://localhost/api/qa", { headers: { "if-none-match": etag! } }),
+      new Request("http://localhost/api/qa", { headers: { "x-housing-token": QA_TEST_TOKEN, "if-none-match": etag! } }),
     );
     expect(cached.status).toBe(304);
     expect(await cached.text()).toBe("");
@@ -772,19 +772,19 @@ describe("GET/POST /api/qa", () => {
     expect(json.items).toHaveLength(1);
 
     const byKey = (await (
-      await GET(new Request("http://localhost/api/qa?propertyKey=general"))
+      await GET(new Request("http://localhost/api/qa?propertyKey=general", { headers: { "x-housing-token": QA_TEST_TOKEN } }))
     ).json()) as { items: QaItem[] };
     expect(byKey.items).toHaveLength(1);
     const byOtherKey = (await (
-      await GET(new Request("http://localhost/api/qa?propertyKey=nope:1"))
+      await GET(new Request("http://localhost/api/qa?propertyKey=nope:1", { headers: { "x-housing-token": QA_TEST_TOKEN } }))
     ).json()) as { items: QaItem[] };
     expect(byOtherKey.items).toHaveLength(0);
     const pending = (await (
-      await GET(new Request("http://localhost/api/qa?status=pending"))
+      await GET(new Request("http://localhost/api/qa?status=pending", { headers: { "x-housing-token": QA_TEST_TOKEN } }))
     ).json()) as { items: QaItem[] };
     expect(pending.items).toHaveLength(0);
     const answered = (await (
-      await GET(new Request("http://localhost/api/qa?status=answered"))
+      await GET(new Request("http://localhost/api/qa?status=answered", { headers: { "x-housing-token": QA_TEST_TOKEN } }))
     ).json()) as { items: QaItem[] };
     expect(answered.items).toHaveLength(1);
   });
@@ -851,7 +851,7 @@ describe("GET/POST /api/qa", () => {
       error: "Pergunta não encontrada.",
     });
 
-    const list = (await (await GET(new Request("http://localhost/api/qa"))).json()) as {
+    const list = (await (await GET(new Request("http://localhost/api/qa", { headers: { "x-housing-token": QA_TEST_TOKEN } }))).json()) as {
       items: QaItem[];
     };
     const target = list.items.find((i) => i.propertyKey === "quintoandar:999")!;
@@ -870,7 +870,7 @@ describe("GET/POST /api/qa", () => {
     const missing = await POST(postReq({ action: "delete" }));
     expect(missing.status).toBe(400);
 
-    const before = (await (await GET(new Request("http://localhost/api/qa"))).json()) as {
+    const before = (await (await GET(new Request("http://localhost/api/qa", { headers: { "x-housing-token": QA_TEST_TOKEN } }))).json()) as {
       items: QaItem[];
     };
     const victim = before.items[0]!;
@@ -949,11 +949,11 @@ describe("GET/POST /api/qa", () => {
   it("streams items over SSE with event-stream headers", async () => {
     const controller = new AbortController();
     const res = await GET(
-      new Request("http://localhost/api/qa?stream=1", { signal: controller.signal }),
+      new Request("http://localhost/api/qa?stream=1", { headers: { "x-housing-token": QA_TEST_TOKEN }, signal: controller.signal }),
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/event-stream");
-    expect(res.headers.get("cache-control")).toContain("no-cache");
+    expect(res.headers.get("cache-control")).toContain("private, no-store");
     const reader = res.body!.getReader();
     const first = await reader.read();
     expect(new TextDecoder().decode(first.value)).toContain("retry: 1500");

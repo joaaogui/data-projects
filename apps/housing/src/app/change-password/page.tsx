@@ -21,7 +21,7 @@ export default async function ChangePasswordPage({
     <div className="mx-auto my-16 max-w-sm rounded-2xl border border-slate-700/60 bg-slate-900/90 p-6 text-slate-100 shadow-xl">
       <h1 className="mb-1 text-lg font-semibold text-white">Defina sua senha</h1>
       <p className="mb-5 text-sm text-slate-400">
-        Esta é a primeira entrada com admin/admin. Escolha uma senha nova para continuar.
+        Escolha uma nova senha. As outras sessões serão encerradas.
       </p>
       <form method="post" action="/api/auth/password" className="flex flex-col gap-3">
         <input type="hidden" name="next" value={nextPath} />

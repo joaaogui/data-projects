@@ -28,6 +28,7 @@ export const PRESET_PRESERVED_KEYS = [
 
 /** Every filter at "no restriction" (no R$ 5.000 cap: that default only applies to first-time users). */
 export const CLEARED_FILTERS: FilterState = parseExplorerFiltersObject({
+  selectedCities: [],
   maxTotalMonthly: null,
 });
 

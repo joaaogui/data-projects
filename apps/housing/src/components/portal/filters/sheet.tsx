@@ -9,20 +9,19 @@ import { LocationSection } from "@/components/portal/filters/sections/location";
 import { PriceSizeSection } from "@/components/portal/filters/sections/price-size";
 import type { SectionContext } from "@/components/portal/filters/sections/shared";
 import type { PortalController } from "@/components/portal/use-portal-controller";
-import { clearFilters, countActiveFilters } from "@/lib/filter-state";
+import { clearFilters } from "@/lib/filter-state";
 import { toQueryFilters } from "@/lib/property-query";
+import { normalizeEnabledHiddenCities } from "@/lib/city-config";
 import type { CityHubCode } from "@/types/housing";
 import { Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 const COUNT_DEBOUNCE_MS = 200;
 
-/** Debounced live result count (and facet counts) for the draft filters. */
+/** Debounced live result count for the draft filters. */
 function useDraftCount(ctl: PortalController, draft: FilterStore) {
   const state = useFilterSelector(draft, (s) => s);
-  const [result, setResult] = useState<{ total: number | null; counts?: Record<string, number> }>({
-    total: null,
-  });
+  const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const { postPropertyQuery, queryWeights, favoriteKeys } = ctl;
   useEffect(() => {
@@ -40,11 +39,14 @@ function useDraftCount(ctl: PortalController, draft: FilterStore) {
       )
         .then((data) => {
           if (controller.signal.aborted) return;
-          setResult({ total: data.total, counts: data.optionCounts });
+          setTotal(data.total);
           setLoading(false);
         })
         .catch(() => {
-          if (!controller.signal.aborted) setLoading(false);
+          if (!controller.signal.aborted) {
+            setTotal(null);
+            setLoading(false);
+          }
         });
     }, COUNT_DEBOUNCE_MS);
     return () => {
@@ -52,7 +54,7 @@ function useDraftCount(ctl: PortalController, draft: FilterStore) {
       controller.abort();
     };
   }, [state, postPropertyQuery, queryWeights, favoriteKeys]);
-  return { ...result, loading, activeCount: countActiveFilters(state) };
+  return { total, loading };
 }
 
 export function FilterSheet({
@@ -71,55 +73,57 @@ export function FilterSheet({
   id?: string;
 }) {
   const [draft] = useState(() => createFilterStore(ctl.filterStore.getState()));
-  const { total, counts, loading } = useDraftCount(ctl, draft);
+  const { total, loading } = useDraftCount(ctl, draft);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const inline = variant === "inline";
 
   useEffect(() => {
-    if (!inline) closeRef.current?.focus();
+    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     const prevOverflow = document.body.style.overflow;
-    if (!inline) document.body.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
     return () => {
-      if (!inline) document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose, inline]);
+  }, [onClose]);
 
-  const { handleToggleHiddenCity, filterStore, applyFilterPatch } = ctl;
-  const onToggleHiddenCity = useCallback(
-    (city: CityHubCode) => {
-      handleToggleHiddenCity(city);
-      const main = filterStore.getState();
-      draft.setState({
-        enabledHiddenCities: main.enabledHiddenCities,
-        selectedCities: main.selectedCities,
-        selectedNeighborhoods: main.selectedNeighborhoods,
-      });
-    },
-    [handleToggleHiddenCity, filterStore, draft],
-  );
+  const { applyFilterPatch } = ctl;
+  const enabled = useFilterSelector(draft, (state) => state.enabledHiddenCities);
+  const onToggleHiddenCity = useCallback((city: CityHubCode) => {
+    const state = draft.getState();
+    const removing = state.enabledHiddenCities.includes(city);
+    const hidden = removing ? state.enabledHiddenCities.filter(c => c !== city)
+      : [...state.enabledHiddenCities, city];
+    draft.setState({
+      enabledHiddenCities: normalizeEnabledHiddenCities(hidden),
+      ...(removing ? {
+        selectedCities: state.selectedCities.filter(c => c !== city),
+        selectedNeighborhoods: state.selectedNeighborhoods.filter(n =>
+          !n.startsWith(city + ":") && !(ctl.meta.neighborhoodNamesByCity[city] ?? []).includes(n)
+          && !ctl.meta.neighborhoods.some(row => row.cityCode === city && row.neighborhood === n)),
+      } : {}),
+    });
+  }, [draft, ctl.meta]);
 
   const ctx: SectionContext = useMemo(
     () => ({
       store: draft,
-      counts,
       neighborhoodOptions: ctl.availableNeighborhoodOptions,
       ineligibleActiveCount: ctl.ineligibleActiveCount,
       deactivatedTotalCount: ctl.deactivatedTotalCount,
-      enabledHiddenCities: ctl.enabledHiddenCities,
+      enabledHiddenCities: enabled,
       onToggleHiddenCity,
     }),
     [
       draft,
-      counts,
       ctl.availableNeighborhoodOptions,
       ctl.ineligibleActiveCount,
       ctl.deactivatedTotalCount,
-      ctl.enabledHiddenCities,
+      enabled,
       onToggleHiddenCity,
     ],
   );
@@ -131,7 +135,7 @@ export function FilterSheet({
 
   const body = (
     <>
-      <div className="flex items-center justify-between border-b px-4 py-2.5 sm:px-5">
+      <div className="flex shrink-0 items-center justify-between border-b px-4 py-2.5 sm:px-5">
           <h2 className="text-[15px] font-bold">Filtros</h2>
           <button
             ref={closeRef}
@@ -147,7 +151,7 @@ export function FilterSheet({
         <div
           className={
             inline
-              ? "grid gap-x-6 px-4 pb-4 sm:px-5 lg:grid-cols-2"
+              ? "min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5"
               : "flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-5"
           }
         >
@@ -158,7 +162,7 @@ export function FilterSheet({
           <ListingSection ctx={ctx} />
           <AdvancedSection ctx={ctx} />
         </div>
-        <div className="flex gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+        <div className="flex shrink-0 gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
           <button
             type="button"
             onClick={() => draft.setState(clearFilters(draft.getState()))}
@@ -187,7 +191,7 @@ export function FilterSheet({
         id={id}
         aria-label="Filtros"
         data-testid="filter-sheet"
-        className="flex flex-col rounded-lg border bg-card"
+        className="flex max-h-[85dvh] flex-col bg-card"
       >
         {body}
       </section>
