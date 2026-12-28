@@ -25,7 +25,7 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
     scrapeCities,
     scrapeStartError,
     scrapeStatus,
-    selectedNeighborhoods,
+    selectedNeighborhoods: browsingNeighborhoods,
     setCustomSearchUrl,
     setScrapeCities,
     setShowScrapeDrawer,
@@ -34,6 +34,10 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
     toggleScrapeCity,
     weights,
   } = ctl;
+  const selectedNeighborhoods = browsingNeighborhoods.filter((key) =>
+    scrapeCities.some(city => key.startsWith(city + ":")) ||
+    (!key.includes(":") && ctl.selectedCities?.length === 1 && ctl.selectedCities[0] === scrapeCities[0] && scrapeCities.length === 1),
+  );
   return (
     <>
       {/* Painel de 1 Clique: Atualizar Anúncios (Scrape) & Verificador de Desativados */}
@@ -66,9 +70,7 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
 
           {scrapeStatus.workerAvailable === false && (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-              <strong>Runner local offline:</strong> o scrape roda no Mac
-              (Playwright). Pedidos feitos agora ficam na fila e começam
-              quando o runner voltar (launchd `space.joaog.housing-runner`).
+              <strong>Runner local offline.</strong> Os pedidos ficam na fila até o processo de coleta voltar.
             </div>
           )}
 

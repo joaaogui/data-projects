@@ -488,7 +488,7 @@ describe("usePortalController — initial state", () => {
     const { result } = renderPortal(buildProps());
     await flush();
 
-    expect(result.current.selectedCities).toEqual([]);
+    expect(result.current.selectedCities).toEqual(["BH"]);
     expect(result.current.searchQuery).toBe("");
     expect(result.current.sortBy).toBe("score_desc");
     // parseExplorerFiltersObject defaults maxTotalMonthly to 5000 when absent.
@@ -532,9 +532,9 @@ describe("usePortalController — initial state", () => {
       "Savassi",
     ]);
     expect(result.current.cityTop3ByCode.get("BH")?.top3Names).toContain("Funcionários");
-    // The parsed default maxTotalMonthly (5000) counts as one price filter.
-    expect(result.current.activeAdvancedFilterCount).toBe(1);
-    expect(result.current.activeFilterPills.map((p) => p.id)).toEqual(["price"]);
+    // Both the BH default and the monthly price ceiling are active.
+    expect(result.current.activeAdvancedFilterCount).toBe(2);
+    expect(result.current.activeFilterPills.map((p) => p.id)).toEqual(["city-BH", "price"]);
     // The cached initial page satisfies the query: no POST /api/properties on mount.
     expect(
       calls.filter((c) => c.url === "/api/properties" && c.method === "POST"),
@@ -619,7 +619,7 @@ describe("usePortalController — initial state", () => {
     const { result } = renderPortal(buildProps());
     await flush();
     expect(result.current.weights).toEqual(DEFAULT_WEIGHTS);
-    expect(result.current.selectedCities).toEqual([]);
+    expect(result.current.selectedCities).toEqual(["BH"]);
   });
 });
 
@@ -845,9 +845,6 @@ describe("usePortalController — filters and presets", () => {
     const { result } = renderPortal(buildProps());
     await flush();
 
-    act(() => {
-      result.current.handleCitySelect("BH");
-    });
     expect(result.current.selectedCities).toEqual(["BH"]);
     expect(result.current.scrapeCities).toEqual(["BH"]);
 
@@ -872,6 +869,7 @@ describe("usePortalController — filters and presets", () => {
       result.current.handleCitySelect("BH");
     });
     expect(result.current.selectedCities).toEqual(["SP"]);
+    expect(result.current.scrapeCities).toEqual(["BH"]);
     // City-qualified BH entry and the plain BH neighborhood are pruned.
     expect(result.current.selectedNeighborhoods).toEqual(["SP:Pinheiros"]);
 
@@ -880,7 +878,7 @@ describe("usePortalController — filters and presets", () => {
     });
     expect(result.current.selectedCities).toEqual([]);
     expect(result.current.selectedNeighborhoods).toEqual([]);
-    expect(result.current.scrapeCities).toEqual(["BH", "RJ", "CP", "SP"]);
+    expect(result.current.scrapeCities).toEqual(["BH"]);
 
     // Selecting every selectable city collapses back to "all" ([]).
     // SP is hidden by default, so enable it first to make it selectable.
@@ -1033,7 +1031,6 @@ describe("usePortalController — filters and presets", () => {
     await flush();
 
     act(() => {
-      result.current.handleCitySelect("BH");
       result.current.setSearchQuery("rua x");
       result.current.setFloorFilters(["HIGH_OR_TOP", "EPIC"]);
       result.current.setMinTotalMonthly(2000);
@@ -1641,16 +1638,15 @@ describe("usePortalController — scrape jobs", () => {
     };
     const { result } = renderPortal(buildProps());
     await flush();
-    expect(result.current.scrapeCities).toEqual(["BH", "RJ", "CP", "SP"]);
+    expect(result.current.scrapeCities).toEqual(["BH"]);
     expect(result.current.scrapeStatus.status).toBe("idle");
 
     act(() => {
-      result.current.toggleScrapeCity("SP");
+      result.current.toggleScrapeCity("CP");
     });
-    expect(result.current.scrapeCities).toEqual(["BH", "RJ", "CP"]);
+    expect(result.current.scrapeCities).toEqual(["BH", "CP"]);
     act(() => {
       result.current.toggleScrapeCity("BH");
-      result.current.toggleScrapeCity("RJ");
     });
     expect(result.current.scrapeCities).toEqual(["CP"]);
     act(() => {

@@ -90,7 +90,7 @@ describe("ScrapePanel", () => {
   });
 
   it("starts a full sync with the selected cities and neighborhoods", () => {
-    const ctl = buildCtl({ selectedNeighborhoods: ["BH:Funcionários"] });
+    const ctl = buildCtl({ selectedNeighborhoods: ["BH:Funcionários", "RJ:Botafogo"] });
     render(<ScrapePanel ctl={ctl} />);
     fireEvent.click(
       screen.getByRole("button", { name: /Buscar Novos \+ Atualizar Desativados/ }),

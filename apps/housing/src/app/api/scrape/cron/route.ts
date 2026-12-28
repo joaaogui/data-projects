@@ -1,3 +1,4 @@
+import { DEFAULT_SCRAPE_CITY } from "@/lib/city-config";
 import { logger } from "@/lib/logger";
 import { enqueueScrapeJob } from "@/lib/scrape-jobs";
 import { NextResponse } from "next/server";
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
   try {
     const { status, alreadyRunning } = await enqueueScrapeJob({
       mode: "full_sync",
-      cities: ["RJ"],
+      cities: [DEFAULT_SCRAPE_CITY],
       neighborhoods: [],
       customUrl: "",
       keys: [],

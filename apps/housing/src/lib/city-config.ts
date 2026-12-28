@@ -1,5 +1,7 @@
 import type { CityHubCode } from "@/types/housing";
 
+export const DEFAULT_SCRAPE_CITY: CityHubCode = "BH";
+
 /**
  * Cities hidden unless the user switches them on ("Cidades ocultas" in Mais Filtros). Their listings stay in
  * the data (snapshot, Neon, scraper JSON) but are dropped before scoring, so ranks, counts, facets and the

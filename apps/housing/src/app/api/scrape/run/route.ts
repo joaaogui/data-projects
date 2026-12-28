@@ -1,3 +1,4 @@
+import { DEFAULT_SCRAPE_CITY } from "@/lib/city-config";
 import { parseJsonBody, scrapeRunSchema } from "@/lib/api-guards";
 import { requireAuth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
@@ -7,7 +8,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 /**
- * Queues (or cancels) a scrape job in Neon. The scraper's runner on the owner's Mac picks it up;
+ * Queues (or cancels) a scrape job in Neon. The scraper's external runner picks it up;
  * this route never spawns processes, so it behaves the same locally and on Vercel.
  */
 export async function POST(request: Request) {
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     }
     const { status, alreadyRunning } = await enqueueScrapeJob({
       mode,
-      cities: body.cities && body.cities.length > 0 ? body.cities : ["BH", "RJ", "CP", "SP"],
+      cities: body.cities && body.cities.length > 0 ? body.cities : [DEFAULT_SCRAPE_CITY],
       neighborhoods: body.neighborhoods ?? [],
       customUrl,
       keys: body.keys ?? [],

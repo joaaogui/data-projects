@@ -34,6 +34,7 @@ import {
   getClientPhotosCached,
 } from "@/components/property-photo-showcase";
 import {
+  DEFAULT_SCRAPE_CITY,
   filterVisibleCities,
   isCityVisible,
   normalizeEnabledHiddenCities,
@@ -338,12 +339,7 @@ export function usePortalController({
   );
   const [showSlidersDrawer, setShowSlidersDrawer] = useState<boolean>(false);
   const [showScrapeDrawer, setShowScrapeDrawer] = useState<boolean>(false);
-  const [scrapeCities, setScrapeCities] = useState<CityHubCode[]>([
-    "BH",
-    "RJ",
-    "CP",
-    "SP",
-  ]);
+  const [scrapeCities, setScrapeCities] = useState<CityHubCode[]>([DEFAULT_SCRAPE_CITY]);
   const [customSearchUrl, setCustomSearchUrl] = useState<string>("");
   const [isStartingScrape, setIsStartingScrape] = useState<boolean>(false);
   const [scrapeStartError, setScrapeStartError] = useState<string | null>(null);
@@ -1061,14 +1057,6 @@ export function usePortalController({
     favoriteKeys,
     savedViews,
   ]);
-
-  useEffect(() => {
-    if (selectedCities.length > 0) {
-      setScrapeCities(selectedCities);
-    } else {
-      setScrapeCities(["BH", "RJ", "CP", "SP"]);
-    }
-  }, [selectedCities]);
 
   const toggleFavorite = useCallback((key: string) => {
     setFavoriteKeys((prev) => {
