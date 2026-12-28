@@ -96,9 +96,9 @@ A private, read-only Kingshot player profile dashboard. It requests the account�
 
 ### [Housing](apps/housing) -- [housing.joaog.site](https://housing.joaog.site)
 
-Analytical residential rental radar for Belo Horizonte, Campinas, Rio de Janeiro, and São Paulo.
+Rental search and comparison with Belo Horizonte as the default city. Compare prices, neighborhood scores, commute estimates, photos and nearby places. Other cities remain available through explicit selection.
 
-Evaluates 20 curated neighborhoods across the four Nubank hub cities and over 2,400 rental listings from QuintoAndar, Zap Imóveis, Viva Real, Netimóveis, and Imovelweb. Features a real-time weight calibrator across 5 neighborhood criteria and 7 property criteria, mathematical score auditing, an interactive satellite/street map with hub distance lines, and photo showcases.
+See the [Housing guide](apps/housing/README.md) for local setup, data sources, the external scraper and troubleshooting.
 
 **Stack:** Next.js 16, Neon Postgres, Drizzle ORM, Leaflet, TanStack Query, Zod 4, Vitest.
 
