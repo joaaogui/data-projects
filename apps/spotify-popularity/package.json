@@ -22,11 +22,11 @@
     "@data-projects/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "catalog:",
-    "geist": "^1.7.2",
+    "geist": "^1.10.0",
     "lucide-react": "catalog:",
-    "next": "^16.4.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

@@ -18,8 +18,8 @@
     "@data-projects/tailwind-config": "workspace:*",
     "@data-projects/ui": "workspace:*",
     "next": "^16.5.3",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "server-only": "catalog:",
     "zod": "catalog:"
   },
@@ -35,7 +35,7 @@
     "eslint-plugin-react": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
     "postcss": "catalog:",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:"
   }
