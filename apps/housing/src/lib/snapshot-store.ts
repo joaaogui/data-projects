@@ -180,7 +180,13 @@ async function cachedSnapshotBlobs(
 
 /** Payloads are several MB, so they go over the WebSocket driver instead of the HTTP one. */
 async function fetchSnapshotBlobs(id: number): Promise<{ payload: Buffer; galleries: Buffer | null }> {
-  const pool = new Pool({ connectionString: databaseUrl() });
+  const pool = new Pool({
+    connectionString: databaseUrl(),
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 10_000,
+    max: 1,
+  });
+  pool.on("error", (err: unknown) => logger.warn("snapshot-store", "neon pool error", { error: err }));
   try {
     const { rows } = await pool.query(
       "SELECT payload_gzip, galleries_gzip FROM housing.snapshots WHERE id = $1",
@@ -229,9 +235,19 @@ async function loadNeonSnapshot(): Promise<LoadedSnapshot | null> {
       `active snapshot ${row.id} uses unsupported contractVersion ${check.data.contractVersion} (expected ${HOUSING_CONTRACT_VERSION})`,
     );
   }
-  const galleries = blobs.galleries
-    ? (JSON.parse(gunzipSync(blobs.galleries).toString("utf8")) as PhotoGalleries)
-    : {};
+  let galleries: PhotoGalleries = {};
+  if (blobs.galleries) {
+    try {
+      galleries = JSON.parse(gunzipSync(blobs.galleries).toString("utf8")) as PhotoGalleries;
+    } catch (err) {
+      logger.warn("snapshot-store", "corrupt galleries blob; serving without galleries", { error: err });
+      try {
+        unlinkSync(/*turbopackIgnore: true*/ blobCachePath(row.content_hash, "galleries"));
+      } catch {
+        // already gone
+      }
+    }
+  }
   state.neon = {
     data,
     contentHash: row.content_hash,
@@ -270,4 +286,25 @@ export async function loadActiveSnapshot(): Promise<LoadedSnapshot> {
       state.loading = null;
     });
   return state.loading;
+}
+
+/** Cheap version probe: avoids loading the multi-MB snapshot when only the timestamp is needed. */
+export async function loadActiveSnapshotVersion(): Promise<string> {
+  if (state.neon && Date.now() - state.pointerCheckedAt < POINTER_TTL_MS) return state.neon.data.updatedAt;
+  const db = getDb();
+  if (db) {
+    try {
+      const res = await db.execute(sql`
+        SELECT s.source_updated_at
+        FROM housing.snapshot_pointer p
+        JOIN housing.snapshots s ON s.id = p.snapshot_id
+        WHERE p.id = 'active'
+      `);
+      const v = (res.rows[0] as { source_updated_at?: string } | undefined)?.source_updated_at;
+      if (v) return v;
+    } catch (err) {
+      logger.warn("snapshot-store", "version probe failed; falling back to full load", { error: err });
+    }
+  }
+  return (await loadActiveSnapshot()).data.updatedAt;
 }

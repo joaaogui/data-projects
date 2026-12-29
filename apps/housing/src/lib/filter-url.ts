@@ -47,7 +47,7 @@ const PARAMS: Array<[keyof FilterState, string, Kind]> = [
 const MARKER = "f";
 
 function canonical(value: unknown): string {
-  return JSON.stringify(Array.isArray(value) ? [...value].map(String).sort() : (value ?? null));
+  return JSON.stringify(Array.isArray(value) ? [...value].map(String).sort((a, b) => a.localeCompare(b)) : (value ?? null));
 }
 
 export function filtersToSearch(state: FilterState): string {

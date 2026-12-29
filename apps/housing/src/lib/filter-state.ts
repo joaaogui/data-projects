@@ -45,7 +45,8 @@ function pick(state: FilterState, keys: readonly (keyof FilterState)[]): FilterP
 }
 
 export function clearFilters(state: FilterState): FilterState {
-  return { ...CLEARED_FILTERS, ...pick(state, NON_FILTER_KEYS) };
+  // The city scope is a location choice, not a filter: "Limpar tudo" keeps it (BH by default).
+  return { ...CLEARED_FILTERS, ...pick(state, NON_FILTER_KEYS), selectedCities: state.selectedCities };
 }
 
 /** Filter fields only (what a saved view stores). */

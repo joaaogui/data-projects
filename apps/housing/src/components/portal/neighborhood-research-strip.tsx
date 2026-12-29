@@ -72,10 +72,10 @@ export function NeighborhoodResearchStrip({
         }}
         aria-haspopup="dialog"
         aria-label={`Ver pesquisa do bairro ${neighborhood}`}
-        className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden rounded-lg border border-sky-600/25 bg-sky-500/8 px-2 py-1 text-left text-[11px] leading-tight transition-colors hover:border-sky-600/45 hover:bg-sky-500/12 @xl:flex-nowrap dark:border-sky-400/25 dark:bg-sky-500/10"
+        className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden rounded-lg border border-zinc-600/25 bg-zinc-500/8 px-2 py-1 text-left text-[11px] leading-tight transition-colors hover:border-zinc-600/45 hover:bg-zinc-500/12 @xl:flex-nowrap dark:border-zinc-400/25 dark:bg-zinc-500/10"
       >
         {numbers.length > 0 && (
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 font-semibold tabular-nums text-sky-900 @xl:shrink-0 dark:text-sky-200">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 font-semibold tabular-nums text-zinc-900 @xl:shrink-0 dark:text-zinc-200">
             {numbers.map((n, idx) => (
               <span key={n.id} title={n.title} className="whitespace-nowrap">
                 {idx > 0 && (

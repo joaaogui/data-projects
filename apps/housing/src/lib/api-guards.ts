@@ -13,7 +13,7 @@ export const qaPostSchema = z.object({
   question: z.string().max(1_500).optional(),
   answer: z.string().max(12_000).optional(),
   propertySnapshot: looseRecord.optional(),
-  contextSummary: z.string().max(50_000).optional(),
+  contextSummary: z.string().max(8_000).optional(),
   weights: looseRecord.optional(),
   enabledHiddenCities: z.array(z.string().max(10)).max(10).optional(),
 });
@@ -60,7 +60,7 @@ export const scrapeRunSchema = z.object({
     .array(z.string().regex(/^[a-z]+:[\w.-]{1,80}$/, "chave inválida"))
     .max(5_000)
     .optional(),
-  maxPages: z.number().int().min(1).max(50).optional(),
+  maxPages: z.number().int().min(1).max(10).optional(),
 });
 
 export const geocodeSchema = z.object({
@@ -103,6 +103,15 @@ function invalid(error: z.ZodError): NextResponse {
   );
 }
 
+/** Rejects oversized bodies before parsing (Content-Length is set by browsers for JSON fetches). */
+export function requireBodyUnder(request: Request, maxBytes: number): NextResponse | null {
+  const len = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(len) && len > maxBytes) {
+    return NextResponse.json({ ok: false, error: "Corpo grande demais." }, { status: 413 });
+  }
+  return null;
+}
+
 export function parseWith<T>(schema: z.ZodType<T>, value: unknown): ParseResult<T> {
   const parsed = schema.safeParse(value);
   return parsed.success ? { ok: true, data: parsed.data } : { ok: false, response: invalid(parsed.error) };
@@ -122,11 +131,15 @@ export async function parseJsonBody<T>(request: Request, schema: z.ZodType<T>): 
 }
 
 /**
- * Rejects browser-originated cross-site writes. Requests without Origin/Sec-Fetch-Site
- * (curl, server-to-server) pass; they carry no ambient cookie authority.
+ * Accepts only same-origin browser requests. Browsers always send Origin and/or Sec-Fetch-Site on
+ * mutating fetches, so requests carrying neither (curl, scripts) are rejected: with the login gone this
+ * is the only gate in front of the write routes.
  */
 export function requireSameOrigin(request: Request): NextResponse | null {
   const site = request.headers.get("sec-fetch-site");
+  if (!site && !request.headers.get("origin")) {
+    return NextResponse.json({ ok: false, error: "Origem não permitida." }, { status: 403 });
+  }
   if (site && site !== "same-origin" && site !== "none") {
     return NextResponse.json({ ok: false, error: "Origem não permitida." }, { status: 403 });
   }

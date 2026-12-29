@@ -498,8 +498,9 @@ const STREET_TITLE_TOKENS = new Set([
  * ("Av. Dr. Heitor Penteado, 120" = "Avenida Heitor Penteado 120" = "avenida heitor penteado").
  */
 function streetMatchKey(raw: string): string {
-  const tokens = stripAccentsLower(raw.replace(/['´`’‘]/g, ""))
-    .replace(/,.*$/, "")
+  const stripped = stripAccentsLower(raw.replace(/['´`’‘]/g, ""));
+  const commaIdx = stripped.indexOf(",");
+  const tokens = (commaIdx === -1 ? stripped : stripped.slice(0, commaIdx))
     .split(" ")
     .filter(Boolean);
   if (tokens.length && STREET_TYPE_ABBREVIATIONS[tokens[0]]) tokens[0] = STREET_TYPE_ABBREVIATIONS[tokens[0]];

@@ -4,7 +4,7 @@ import {
   type PropertyCoordinate,
   resolveInstantPropertyCoordinate,
 } from "@/lib/geocoding";
-import { geocodeSchema, parseJsonBody } from "@/lib/api-guards";
+import { geocodeSchema, parseJsonBody, requireSameOrigin } from "@/lib/api-guards";
 import { logger } from "@/lib/logger";
 import { createRuntimeKv } from "@/lib/runtime-kv";
 import type { CityHubCode } from "@/types/housing";
@@ -139,6 +139,8 @@ async function queryOsmGeocoder(
 
 export async function POST(request: Request) {
   const t0 = performance.now();
+  const crossSite = requireSameOrigin(request);
+  if (crossSite) return crossSite;
   try {
     boundGeocodeTracking();
     const parsedBody = await parseJsonBody(request, geocodeSchema);

@@ -20,6 +20,7 @@ const nextConfig = withSecurityHeaders({
     "/api/properties/details": DATASET_FILES,
     "/api/preferences": PREFERENCES_FILES,
     "/api/qa": DATASET_FILES,
+    "/api/snapshot/version": DATASET_FILES,
   },
   outputFileTracingExcludes: {
     "/_not-found": ["./src/data/**"],

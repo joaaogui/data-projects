@@ -194,8 +194,8 @@ export const publishedListingSchema = z.object({
   modernityScore: z.number(),
   modernityTier: modernityTierSchema,
   /** Display labels; absent in key-only snapshots (the reader derives them with `signalLabel`). */
-  positiveSignals: z.array(z.string()),
-  negativeSignals: z.array(z.string()),
+  positiveSignals: z.array(z.string()).default([]),
+  negativeSignals: z.array(z.string()).default([]),
   positiveSignalKeys: z.array(positiveSignalKeySchema).optional(),
   negativeSignalKeys: z.array(negativeSignalKeySchema).optional(),
   samplePhotos: z.array(photoSchema),

@@ -14,12 +14,21 @@ const QA_STREAM_HEARTBEAT_MS = 15_000;
 export function streamQaItems(request: Request): Response {
   const encoder = new TextEncoder();
   let lastEtag = request.headers.get("last-event-id") ?? "";
+  let cancelStream: () => void = () => {};
   const stream = new ReadableStream<Uint8Array>({
+    cancel() {
+      cancelStream();
+    },
     start(controller) {
       let closed = false;
       let pollTimer: ReturnType<typeof setTimeout> | null = null;
       const send = (chunk: string) => {
-        if (!closed) controller.enqueue(encoder.encode(chunk));
+        if (closed) return;
+        try {
+          controller.enqueue(encoder.encode(chunk));
+        } catch {
+          close();
+        }
       };
       const push = async () => {
         const items = await loadQaStore();
@@ -45,6 +54,7 @@ export function streamQaItems(request: Request): Response {
           // already closed
         }
       };
+      cancelStream = close;
       const maxTimer = setTimeout(close, QA_STREAM_MAX_MS);
       const poll = async () => {
         if (closed) return;

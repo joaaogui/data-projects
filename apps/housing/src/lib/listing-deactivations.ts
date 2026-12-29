@@ -25,7 +25,12 @@ export async function loadListingDeactivations(): Promise<ListingDeactivations> 
 
 export async function recordListingDeactivation(key: string, reason: string): Promise<void> {
   const current = await store.all();
-  if (current.has(key)) return;
+  const existing = current.get(key);
+  // A republished listing can be found offline again after its earlier record went stale.
+  if (existing) {
+    const recordedAt = Date.parse(existing.deactivatedAt);
+    if (!Number.isFinite(recordedAt) || Date.now() - recordedAt < 60_000) return;
+  }
   await store.set(key, { deactivatedAt: new Date().toISOString(), reason });
 }
 

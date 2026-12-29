@@ -151,13 +151,7 @@ export function FilterSheet({
           </button>
         </div>
         {header?.(draft)}
-        <div
-          className={
-            inline
-              ? "min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5"
-              : "flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-5"
-          }
-        >
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-5">
           <PriceSizeSection ctx={ctx} />
           <LocationSection ctx={ctx} />
           <ApartmentSection ctx={ctx} />
@@ -224,7 +218,7 @@ export function FilterSheet({
         role="dialog"
         aria-modal="true"
         aria-label="Filtros"
-        className="absolute inset-x-0 bottom-0 flex h-[88dvh] flex-col rounded-t-2xl border-t bg-card shadow-2xl sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:h-auto sm:w-[440px] sm:rounded-none sm:border-l sm:border-t-0"
+        className="absolute inset-x-0 bottom-0 flex h-[88dvh] flex-col rounded-t-2xl border-t bg-card shadow-2xl sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:h-dvh sm:w-[440px] sm:rounded-none sm:border-l sm:border-t-0"
       >
         <span aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-border sm:hidden" />
         {body}

@@ -114,7 +114,7 @@ function QolCells({ row }: { row: QolRow | undefined }) {
   return QOL_COLUMNS.map((c) => {
     const cell = row?.[c.id];
     return (
-      <td key={c.id} title={cell?.hint || undefined} className="px-3 py-3 text-right font-mono whitespace-nowrap">
+      <td key={c.id} title={cell?.hint || undefined} className="px-3 py-1.5 text-right font-mono whitespace-nowrap">
         {cell?.text ?? "—"}
       </td>
     );
@@ -423,7 +423,7 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                       e.stopPropagation();
                       setResearchOpenKey(summary?.key ?? `${n.cityCode}:${n.neighborhood}`);
                     }}
-                    className="inline-flex items-center gap-1 rounded border border-sky-600/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 hover:bg-sky-500/20 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200"
+                    className="inline-flex items-center gap-1 rounded border border-zinc-600/30 bg-zinc-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-800 hover:bg-zinc-500/20 dark:border-zinc-400/30 dark:bg-zinc-500/15 dark:text-zinc-200"
                   >
                     <span aria-hidden="true">📊</span>
                     <span>Dossiê</span>
@@ -465,7 +465,7 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
       {/* Desktop Full Table (>= md) */}
       <div className="hidden md:block rounded-xl border bg-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="housing-sticky-table w-full text-left text-xs">
             <thead className="border-b bg-muted/50 text-[11px] font-bold uppercase text-muted-foreground">
               <tr>
                 {SORT_COLUMNS.map((c) => {
@@ -475,7 +475,7 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                       key={c.key}
                       aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
                       title={c.title?.(weights)}
-                      className={`px-3 py-3 whitespace-nowrap ${c.align === "right" ? "text-right" : ""}`}
+                      className={`px-3 py-1.5 whitespace-nowrap ${c.align === "right" ? "text-right" : ""}`}
                     >
                       <button
                         type="button"
@@ -504,18 +504,18 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                       onClick={() => setResearchOpenKey(ref.key)}
                       className="cursor-pointer border-2 border-dashed border-muted-foreground/40 bg-muted/30 align-top text-muted-foreground hover:bg-muted/50"
                     >
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      <td className="px-3 py-1.5 whitespace-nowrap">
                         <span className="font-mono font-bold">#{item.rank}</span>
                         <span className="ml-1.5 rounded-md border border-dashed border-muted-foreground/50 px-1.5 py-0.5 text-xs font-semibold">
                           {info.badge}
                         </span>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      <td className="px-3 py-1.5 whitespace-nowrap">
                         <span className="inline-block rounded-md border px-2 py-0.5 font-mono text-xs font-bold tracking-wider">
                           {info.ufLabel}
                         </span>
                       </td>
-                      <td className="px-3 py-3 font-bold whitespace-nowrap">
+                      <td className="px-3 py-1.5 font-bold whitespace-nowrap">
                         <button
                           type="button"
                           aria-haspopup="dialog"
@@ -528,19 +528,19 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                           {ref.neighborhood}
                         </button>
                       </td>
-                      <td className="px-3 py-3 text-right font-mono text-sm font-bold">
+                      <td className="px-3 py-1.5 text-right font-mono text-sm font-bold">
                         {ref.dynamicScore.toFixed(2)}
                       </td>
                       {SUB_SCORES.map((s) =>
                         s.id === "commute" ? (
-                          <td key={s.id} className="px-3 py-3 text-right" title={commuteNeutralTitle(ref, info)}>
+                          <td key={s.id} className="px-3 py-1.5 text-right" title={commuteNeutralTitle(ref, info)}>
                             {COMMUTE_NEUTRAL_TEXT}
                           </td>
                         ) : (
                           <td
                             key={s.id}
                             title={subScoreCellTitle(s, s.value(ref), weights)}
-                            className="px-3 py-3 text-right font-mono"
+                            className="px-3 py-1.5 text-right font-mono"
                           >
                             {subScoreText(s.value(ref))}
                           </td>
@@ -550,14 +550,14 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                         <td
                           key={h.id}
                           title={densityCellTitle(neighborhoodResearch[ref.key], weights, ref.urbanBreathingScore)}
-                          className="px-3 py-3 text-right font-mono"
+                          className="px-3 py-1.5 text-right font-mono"
                         >
                           {research[h.id]}
                         </td>
                       ))}
                       <QolCells row={neighborhoodQol[ref.key]} />
-                      <td className="px-3 py-3 whitespace-nowrap">{info.commuteLabel}</td>
-                      <td className="px-3 py-3 min-w-[560px] max-w-xl leading-relaxed space-y-1.5">
+                      <td className="px-3 py-1.5 whitespace-nowrap">{info.commuteLabel}</td>
+                      <td className="px-3 py-1.5 min-w-[560px] max-w-xl leading-relaxed space-y-1.5">
                         <p>{info.subtitle}</p>
                         <RationaleText short={ref.shortRationale} detailed={ref.detailedJustification} />
                       </td>
@@ -574,7 +574,7 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                     key={`${n.cityCode}:${n.neighborhood}`}
                     className="hover:bg-muted/30 align-top"
                   >
-                    <td className="px-3 py-3 font-mono font-bold whitespace-nowrap">
+                    <td className="px-3 py-1.5 font-mono font-bold whitespace-nowrap">
                       #{item.rank}
                       {rankDiff !== 0 && (
                         <span
@@ -588,7 +588,7 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-3 font-semibold whitespace-nowrap">
+                    <td className="px-3 py-1.5 font-semibold whitespace-nowrap">
                       <span
                         className={`inline-block rounded-md border px-2 py-0.5 font-mono text-xs font-bold tracking-wider ${
                           CITY_BADGE_INFO[n.cityCode].className
@@ -597,7 +597,7 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                         {CITY_BADGE_INFO[n.cityCode].ufLabel}
                       </span>
                     </td>
-                    <td className="px-3 py-3 font-bold whitespace-nowrap">
+                    <td className="px-3 py-1.5 font-bold whitespace-nowrap">
                       <div className="inline-flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
@@ -626,21 +626,21 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                             e.stopPropagation();
                             setResearchOpenKey(summary?.key ?? `${n.cityCode}:${n.neighborhood}`);
                           }}
-                          className="inline-flex items-center gap-1 rounded border border-sky-600/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 hover:bg-sky-500/20 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200"
+                          className="inline-flex items-center gap-1 rounded border border-zinc-600/30 bg-zinc-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-800 hover:bg-zinc-500/20 dark:border-zinc-400/30 dark:bg-zinc-500/15 dark:text-zinc-200"
                         >
                           <span aria-hidden="true">📊</span>
                           <span>Dossiê</span>
                         </button>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-right font-mono text-sm font-bold text-primary">
+                    <td className="px-3 py-1.5 text-right font-mono text-sm font-bold text-primary">
                       {n.dynamicScore.toFixed(2)}
                     </td>
                     {SUB_SCORES.map((s) => (
                       <td
                         key={s.id}
                         title={subScoreCellTitle(s, s.value(n), weights)}
-                        className="px-3 py-3 text-right font-mono"
+                        className="px-3 py-1.5 text-right font-mono"
                       >
                         {subScoreText(s.value(n))}
                       </td>
@@ -649,16 +649,16 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                       <td
                         key={h.id}
                         title={densityCellTitle(summary, weights, n.urbanBreathingScore)}
-                        className="px-3 py-3 text-right font-mono"
+                        className="px-3 py-1.5 text-right font-mono"
                       >
                         {research[h.id]}
                       </td>
                     ))}
                     <QolCells row={neighborhoodQol[rowKeyOf(item)]} />
-                    <td className="px-3 py-3 whitespace-nowrap font-mono">
+                    <td className="px-3 py-1.5 whitespace-nowrap font-mono">
                       {n.commuteTime}
                     </td>
-                    <td className="px-3 py-3 min-w-[360px] max-w-md leading-relaxed text-muted-foreground space-y-1.5">
+                    <td className="px-3 py-1.5 min-w-[360px] max-w-md leading-relaxed text-muted-foreground space-y-1.5">
                       <div className="max-h-24 overflow-y-auto pr-1">
                         <RationaleText short={n.shortRationale} detailed={n.detailedJustification} />
                       </div>

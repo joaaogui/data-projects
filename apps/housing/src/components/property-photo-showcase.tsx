@@ -292,7 +292,7 @@ export const CITY_BADGE_MODAL: Record<
   CP: {
     ufLabel: "CP",
     className:
-      "border-indigo-400/40 bg-indigo-500/20 text-indigo-200",
+      "border-zinc-400/40 bg-zinc-500/20 text-zinc-200",
   },
   RJ: {
     ufLabel: "RJ",

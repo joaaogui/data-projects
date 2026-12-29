@@ -3292,8 +3292,10 @@ function hasUnitLevelFurnishedMention(text: string): boolean {
   for (const m of text.matchAll(re)) {
     if (!/mobiliad/i.test(m[0])) continue;
     const clauseBefore = text.slice(0, m.index ?? 0).split(/[.,;!\n]/).pop() ?? "";
-    const lastWords = clauseBefore.trim().replace(/\s+e$/i, "").split(/\s+/).slice(-4).join(" ");
-    const joinedByAnd = /\se\s*$/i.test(clauseBefore);
+    const trimmedBefore = clauseBefore.trim();
+    const joinedByAnd = /(?:^|\s)e$/i.test(trimmedBefore);
+    const cleanedBefore = joinedByAnd ? trimmedBefore.slice(0, -1).trimEnd() : trimmedBefore;
+    const lastWords = cleanedBefore.split(/\s+/).slice(-4).join(" ");
     if ((!joinedByAnd && ROOM_NOUN_REGEX.test(lastWords)) || COMMON_AREA_NOUN_REGEX.test(lastWords)) continue;
     const after = text.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 12);
     if (/^\s*(?:e\s+decorad[oa]\s+)?(?:ou\s+sem)/i.test(after)) continue;

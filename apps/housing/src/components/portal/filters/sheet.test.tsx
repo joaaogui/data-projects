@@ -63,7 +63,7 @@ describe("FilterSheet — live count, apply and close", () => {
 
   it("uses the singular for a single result", async () => {
     renderSheet(buildCtl({}, { postPropertyQuery: vi.fn(async () => ({ total: 1 })) }));
-    await screen.findByText("Ver 1 imóvel");
+    expect(await screen.findByText("Ver 1 imóvel")).toBeTruthy();
   });
 
   it("keeps edits in a draft until applied, then closes", () => {

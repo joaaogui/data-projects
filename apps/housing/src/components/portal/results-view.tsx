@@ -60,7 +60,7 @@ export function ResultsView({ ctl }: { ctl: PortalController }) {
       {/* Properties Content: Split-Screen (Lista + Mapa), Só Lista, or Só Mapa */}
       {viewMode === "map" ? (
         <div className="space-y-3">
-          <div className="h-[calc(100vh-14.5rem)] min-h-[440px] w-full">
+          <div className="h-[calc(100dvh-16.5rem)] min-h-[440px] w-full">
             <PropertyMapView
               properties={mapProperties}
               totalFilteredCount={filteredTotal}

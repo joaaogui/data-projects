@@ -335,6 +335,7 @@ export const PropertyCard = memo(function PropertyCard({
 
             <div className="shrink-0 sm:text-right">
               <span
+                role="button"
                 tabIndex={0}
                 data-testid="monthly-price-badge"
                 data-card-stop-expand="true"
@@ -444,6 +445,7 @@ export const PropertyCard = memo(function PropertyCard({
           {/* Row 3: Quiet Score + Key Decision Pills */}
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
             <span
+              role="button"
               tabIndex={0}
               data-testid="score-breakdown-badge"
               data-card-stop-expand="true"
@@ -506,7 +508,7 @@ export const PropertyCard = memo(function PropertyCard({
             {prop.cardTags.warningTags.map((tag) => (
               <span
                 key={`warn-${tag}`}
-                className="rounded-md border border-amber-600/25 bg-amber-500/10 px-2 py-0.5 text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-200"
+                className="rounded-md border border bg-secondary px-2 py-0.5 text-muted-foreground"
               >
                 {tag}
               </span>
@@ -567,14 +569,14 @@ export const PropertyCard = memo(function PropertyCard({
                     }
                     className={`relative inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5 ${
                       isPinnedInChat || count > 0
-                        ? "border-purple-500/40 bg-purple-500/12 text-purple-800 dark:border-purple-400/40 dark:bg-purple-500/20 dark:text-purple-200"
+                        ? "border-foreground/30 bg-secondary text-foreground"
                         : "bg-background hover:bg-secondary"
                     }`}
                   >
                     <MessageSquarePlus className="h-3.5 w-3.5 shrink-0 text-primary" />
                     <span className="truncate">Perguntar</span>
                     {count > 0 && (
-                      <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-purple-600 px-1 font-mono text-[10px] font-bold leading-none text-white">
+                      <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-foreground px-1 font-mono text-[10px] font-bold leading-none text-background">
                         {count}
                       </span>
                     )}

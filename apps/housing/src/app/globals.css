@@ -127,3 +127,16 @@
     line-height: 36px;
   }
 }
+
+/* Keep Leaflet panes/controls below app drawers and dialogs. */
+.leaflet-container { isolation: isolate; z-index: 0; }
+.leaflet-pane, .leaflet-top, .leaflet-bottom, .leaflet-control { z-index: auto; }
+.leaflet-top, .leaflet-bottom { z-index: 400; }
+.portal-header-theme > button { height: 2rem; width: 2rem; border: 1px solid hsl(var(--border)); border-color: var(--border); }
+
+.housing-sticky-table tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--card, hsl(var(--card)));
+}

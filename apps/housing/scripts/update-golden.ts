@@ -32,7 +32,7 @@ globalThis.Date = FrozenDate as unknown as DateConstructor;
 
 const PII_KEY = /advertiser|phone|whats|e-?mail|creci|contact|owner|broker/i;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-const PHONE_CANDIDATE = /\+?\(?\d[\d\s().-]{8,}\d/g;
+const PHONE_CANDIDATE = /\+?\(?\d(?:[\s().-]*\d){8,}/g;
 const SPACED_PHONE = /\(?\b\d{2}\)?[\s.-]*9?\d{4}[\s.-]\d{4}\b/g;
 const CRECI = /\bCRECI\b[^\\,;)]*?\d[\w./-]*/gi;
 const HANDLE = /@[\w.]{3,}/g;
@@ -64,7 +64,7 @@ function stripPii<T>(value: T): T {
   return value;
 }
 
-const sha = (s: string) => createHash("sha1").update(s).digest("hex");
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 async function reselect(): Promise<void> {
   const { loadServedListings } = await import("../src/lib/dataset-store");

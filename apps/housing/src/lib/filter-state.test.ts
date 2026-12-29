@@ -72,10 +72,10 @@ describe("clearFilters", () => {
   it("leaves no price cap and keeps sort, view and hidden cities", () => {
     const cleared = clearFilters({ ...base, maxTotalMonthly: 5000, enabledHiddenCities: ["SP"] });
     expect(cleared.maxTotalMonthly).toBeNull();
-    expect(cleared.selectedCities).toEqual([]);
+    expect(cleared.selectedCities).toEqual(["CP"]);
     expect(cleared.enabledHiddenCities).toEqual(["SP"]);
     expect(cleared.sortBy).toBe("price_asc");
-    expect(describeActiveFilters(cleared)).toEqual([]);
+    expect(describeActiveFilters(cleared).filter((p) => p.group !== "cities")).toEqual([]);
   });
 
   it("first-time users still get the R$ 5.000 default", () => {

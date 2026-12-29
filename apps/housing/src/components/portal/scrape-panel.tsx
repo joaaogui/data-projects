@@ -220,7 +220,7 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
                       keys: keysToVerify,
                     });
                   }}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-200"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border bg-secondary px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
                 >
                   <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
                   <span>

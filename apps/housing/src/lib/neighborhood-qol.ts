@@ -51,7 +51,7 @@ const join = (...parts: (string | null | undefined | false)[]) => parts.filter(B
 const HINT_PART_MAX = 120;
 /** Tooltip-sized text: Atlas UDH codes ("[1355030830010, POP2010 28709]") dropped, then clipped. */
 const clip = (s: string | undefined) => {
-  const t = s?.replace(/\s*\[[^\]]*\]/g, "");
+  const t = s?.replace(/\[[^\]]*\]/g, "").replace(/[ \t]{2,}/g, " ").trim();
   return !t || t.length <= HINT_PART_MAX ? t : `${t.slice(0, HINT_PART_MAX - 1).trimEnd()}…`;
 };
 /** Notes worth a tooltip: the Atlas caveats; the census notes only restate the formula. */

@@ -319,10 +319,11 @@ export async function saveSharedPreferences(
       updatedAt: nowIso,
     };
 
-    writeLocalPreferencesMirror(next);
-
     const sql = getSqlClient();
-    if (!sql) return { ...next, persistedToDb: false };
+    if (!sql) {
+      writeLocalPreferencesMirror(next);
+      return { ...next, persistedToDb: false };
+    }
 
     try {
       const rows = await sql`
@@ -363,6 +364,8 @@ export async function saveSharedPreferences(
         { error: err },
       );
     }
+    // DB write failed or was superseded: keep the mirror (a fallback copy) but never report it as persisted.
+    writeLocalPreferencesMirror(next);
     return { ...next, persistedToDb: false };
   };
 

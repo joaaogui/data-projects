@@ -952,7 +952,7 @@ describe("usePortalController — filters and presets", () => {
       result.current.resetAllFilters();
     });
 
-    expect(result.current.selectedCities).toEqual([]);
+    expect(result.current.selectedCities).toEqual(["BH", "RJ"]);
     expect(result.current.searchQuery).toBe("");
     expect(result.current.minScore).toBeNull();
     // Sort is ordering, not a filter: clearFilters preserves it

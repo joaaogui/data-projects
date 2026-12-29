@@ -10,7 +10,7 @@ export type SortValue = number | string | null;
 
 /** Upper bound of "A-B min" / "A min" (minutes); null when the text has no minutes. */
 export function commuteUpperBound(text: string): number | null {
-  const m = /(\d+)\s*(?:[-–]\s*(\d+))?\s*min/.exec(text);
+  const m = /(\d+)[ \t]*(?:[-–][ \t]*(\d+)[ \t]*)?min/.exec(text);
   return m ? Number(m[2] ?? m[1]) : null;
 }
 

@@ -87,7 +87,22 @@ export function PropertyMapView({
   const hubsGroupRef = useRef<LeafletLayerGroup | null>(null);
   const lineGroupRef = useRef<LeafletLayerGroup | null>(null);
 
-  const [layers, setLayers] = useState({ "Sam’s Club": true, "McDonald’s": true });
+  const [layers, setLayers] = useState<Record<string, boolean>>(() => {
+    const base = { "Sam’s Club": true, "McDonald’s": true };
+    try {
+      const raw = typeof window === "undefined" ? null : window.sessionStorage.getItem("housing-map-layers");
+      return raw ? { ...base, ...JSON.parse(raw) } : base;
+    } catch {
+      return base;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem("housing-map-layers", JSON.stringify(layers));
+    } catch {
+      // ignore storage quota / privacy mode errors
+    }
+  }, [layers]);
   const showBhPlaces = selectedCity === "BH" ||
     (selectedCity === "ALL" && properties.some(p => p.cityCode === "BH"));
   const [leafletReady, setLeafletReady] = useState<boolean>(false);

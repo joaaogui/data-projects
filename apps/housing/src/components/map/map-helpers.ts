@@ -181,7 +181,7 @@ export const FLOOR_RARITY_PILL: Record<FloorRarity, string> = {
   legendary:
     "border-amber-500/50 bg-amber-500/15 text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200",
   epic: "border-foreground/20 bg-foreground/8 text-foreground dark:border-foreground/25 dark:bg-foreground/12 dark:text-foreground",
-  rare: "border-sky-500/50 bg-sky-500/15 text-sky-800 dark:border-sky-400/50 dark:bg-sky-500/20 dark:text-sky-200",
+  rare: "border-zinc-500/50 bg-zinc-500/15 text-zinc-800 dark:border-zinc-400/50 dark:bg-zinc-500/20 dark:text-zinc-200",
   uncommon:
     "border-zinc-400/50 bg-zinc-500/15 text-zinc-700 dark:border-zinc-500/50 dark:bg-zinc-500/20 dark:text-zinc-300",
   common:

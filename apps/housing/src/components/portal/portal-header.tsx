@@ -171,7 +171,7 @@ export function PortalHeader({ ctl }: { ctl: PortalController }) {
           >
             <SlidersHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </button>
-          <ThemeToggle />
+          <span className="portal-header-theme inline-flex"><ThemeToggle /></span>
           <a
             href="https://joaog.site"
             title="Voltar para joaog.site"

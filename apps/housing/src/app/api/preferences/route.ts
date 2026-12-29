@@ -1,4 +1,4 @@
-import { parseJsonBody, preferencesSaveSchema, requireSameOrigin } from "@/lib/api-guards";
+import { parseJsonBody, preferencesSaveSchema, requireBodyUnder, requireSameOrigin } from "@/lib/api-guards";
 import { logger } from "@/lib/logger";
 import {
   loadSharedPreferences,
@@ -85,6 +85,8 @@ async function handleSave(request: Request) {
   const method = request.method || "POST";
   const crossSite = requireSameOrigin(request);
   if (crossSite) return crossSite;
+  const tooLarge = requireBodyUnder(request, 256_000);
+  if (tooLarge) return tooLarge;
   try {
     const parsedBody = await parseJsonBody(request, preferencesSaveSchema);
     if (!parsedBody.ok) return parsedBody.response;

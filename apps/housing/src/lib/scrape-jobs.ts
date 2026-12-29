@@ -76,6 +76,16 @@ export async function enqueueScrapeJob(
 ): Promise<{ status: ScrapeJobStatus; alreadyRunning: boolean }> {
   const db = getDb();
   if (!db) throw new Error("Banco não configurado: não é possível enfileirar o scrape.");
+  // A crashed runner leaves a job "running" forever; fail jobs without a heartbeat so they stop blocking new runs.
+  await db
+    .update(schema.scrapeJobs)
+    .set({ status: "failed", finishedAt: sql`now()`, error: "Runner parou de responder (job abandonado)" })
+    .where(
+      and(
+        inArray(schema.scrapeJobs.status, ["queued", "running"]),
+        sql`coalesce(${schema.scrapeJobs.heartbeatAt}, ${schema.scrapeJobs.startedAt}, ${schema.scrapeJobs.requestedAt}) < now() - interval '30 minutes'`,
+      ),
+    );
   const active = await db
     .select()
     .from(schema.scrapeJobs)

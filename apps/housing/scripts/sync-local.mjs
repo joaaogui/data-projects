@@ -15,21 +15,29 @@ if (!host || !/^[a-z0-9][a-z0-9_.-]*@[a-z0-9][a-z0-9.-]*$/i.test(host)) {
 const root = ".next/cache/housing-data";
 await mkdir(root, {recursive:true, mode:0o700});
 const current = join(root,"current");
-const previousHash = await readFile(join(current,"hash"),"utf8").catch(() => "");
+let stopping = false;
 let previousDir = await readlink(current).catch(() => "");
-const ssh = spawn("ssh", [
-  "-T",
-  "-o", "BatchMode=yes",
-  "-o", "ServerAliveInterval=30",
-  "-o", "ServerAliveCountMax=3",
-  "-o", "ConnectTimeout=10",
-  host,
-  "cd housing-scraper && node --input-type=module -",
-], {stdio:["pipe","pipe","inherit"]});
-ssh.on("exit", code => { process.exitCode = code ?? 1; });
-for (const sig of ["SIGINT", "SIGTERM"]) {
-  process.on(sig, () => { ssh.kill(); });
-}
+
+async function session() {
+  const previousHash = await readFile(join(current,"hash"),"utf8").catch(() => "");
+  const ssh = spawn("/usr/bin/ssh", [
+    "-T",
+    "-o", "BatchMode=yes",
+    "-o", "ServerAliveInterval=30",
+    "-o", "ServerAliveCountMax=3",
+    "-o", "ConnectTimeout=10",
+    host,
+    "cd housing-scraper && node --input-type=module -",
+  ], {stdio:["pipe","pipe","inherit"]});
+  const exited = new Promise(resolve => {
+    ssh.on("error", err => { console.error("ssh failed:", err.code ?? err.message); resolve(1); });
+    ssh.on("exit", code => resolve(code ?? 1));
+  });
+  ssh.stdin.on("error", () => {});
+  ssh.stdout.on("error", () => {});
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    process.once(sig, () => { stopping = true; ssh.kill(); });
+  }
 ssh.stdin.end(`
 import {Pool} from "@neondatabase/serverless";
 import {readDatabaseUrl} from "./scripts/app-env.mjs";
@@ -52,38 +60,56 @@ while (true) {
   await delay(300000);
 }
 `);
-try {
-  for await (const rawLine of createInterface({input:ssh.stdout})) {
-    if (!rawLine.startsWith(SENTINEL)) continue;
-    const line = rawLine.slice(SENTINEL.length);
-    if (line === "unchanged") { console.log("Snapshot current"); continue; }
-    if (line === "empty") { console.log("No active snapshot published yet"); continue; }
-    const [hash, data, images] = JSON.parse(line);
-    const payload = gunzipSync(Buffer.from(data,"base64"));
-    const galleries = images ? gunzipSync(Buffer.from(images,"base64")) : Buffer.from("{}");
-    const parsed = JSON.parse(payload);
-    const photos = JSON.parse(galleries);
-    if (!Array.isArray(parsed.properties) || !parsed.properties.length || !Date.parse(parsed.updatedAt)
-        || !photos || typeof photos !== "object" || Array.isArray(photos)) throw Error("Invalid snapshot");
-    const dir = await mkdtemp(join(root,"version-"));
-    const pointer = join(root,"pending-"+process.pid);
-    try {
-      await writeFile(join(dir,"snapshot.json"),payload);
-      await writeFile(join(dir,"photos.json"),galleries);
-      await writeFile(join(dir,"hash"),hash);
-      const old = await readlink(current).catch(() => "");
-      await symlink(basename(dir),pointer);
-      await rename(pointer,current);
-      // Defer deleting the prior version by one cycle so concurrent readers finish cleanly.
-      if (previousDir && previousDir !== old && /^version-[a-zA-Z0-9]+$/.test(previousDir)) {
-        await rm(join(root,previousDir),{recursive:true,force:true});
-      }
-      previousDir = old;
-    } catch (err) {
-      await rm(pointer,{force:true}).catch(() => {});
-      await rm(dir,{recursive:true,force:true}).catch(() => {});
-      throw err;
+  try {
+    for await (const rawLine of createInterface({input:ssh.stdout})) {
+      const at = rawLine.indexOf(SENTINEL);
+      if (at < 0) continue;
+      const line = rawLine.slice(at + SENTINEL.length);
+      try { await handle(line); } catch (err) { console.error("Skipped snapshot:", err.message); }
     }
-    console.log("Updated", parsed.updatedAt, parsed.properties.length);
+  } finally { ssh.kill(); }
+  return await exited;
+}
+
+async function handle(line) {
+  if (line === "unchanged") { console.log("Snapshot current"); return; }
+  if (line === "empty") { console.log("No active snapshot published yet"); return; }
+  const [hash, data, images] = JSON.parse(line);
+  const payload = gunzipSync(Buffer.from(data,"base64"));
+  const galleries = images ? gunzipSync(Buffer.from(images,"base64")) : Buffer.from("{}");
+  const parsed = JSON.parse(payload);
+  const photos = JSON.parse(galleries);
+  if (!Array.isArray(parsed.properties) || !parsed.properties.length || !Date.parse(parsed.updatedAt)
+      || !photos || typeof photos !== "object" || Array.isArray(photos)) throw Error("Invalid snapshot");
+  const dir = await mkdtemp(join(root,"version-"));
+  const pointer = join(root,"pending-"+process.pid);
+  try {
+    await writeFile(join(dir,"snapshot.json"),payload);
+    await writeFile(join(dir,"photos.json"),galleries);
+    await writeFile(join(dir,"hash"),hash);
+    const old = await readlink(current).catch(() => "");
+    await symlink(basename(dir),pointer);
+    await rename(pointer,current);
+    // Defer deleting the prior version by one cycle so concurrent readers finish cleanly.
+    if (previousDir && previousDir !== old && /^version-[a-zA-Z0-9]+$/.test(previousDir)) {
+      await rm(join(root,previousDir),{recursive:true,force:true});
+    }
+    previousDir = old;
+  } catch (err) {
+    await rm(pointer,{force:true}).catch(() => {});
+    await rm(dir,{recursive:true,force:true}).catch(() => {});
+    throw err;
   }
-} finally { ssh.kill(); }
+  console.log("Updated", parsed.updatedAt, parsed.properties.length);
+  }
+
+let delayMs = 5_000;
+while (!stopping) {
+  const started = Date.now();
+  const code = await session();
+  if (stopping) break;
+  // A session that stayed up for a while resets the backoff.
+  delayMs = Date.now() - started > 60_000 ? 5_000 : Math.min(delayMs * 2, 300_000);
+  console.error(`ssh session ended (code ${code}); reconnecting in ${Math.round(delayMs / 1000)}s`);
+  await new Promise(r => setTimeout(r, delayMs));
+}

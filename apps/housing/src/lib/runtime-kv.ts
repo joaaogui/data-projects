@@ -3,7 +3,7 @@ import "server-only";
 import { getDb, schema } from "@/db";
 import { logger } from "@/lib/logger";
 import { eq, sql } from "drizzle-orm";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -26,7 +26,7 @@ export interface RuntimeKv<V> {
  */
 function signatureOf(map: ReadonlyMap<string, unknown>): string {
   const h = createHash("sha256");
-  for (const key of [...map.keys()].sort()) h.update(key).update(JSON.stringify(map.get(key))).update("\u0000");
+  for (const key of [...map.keys()].sort((a, b) => a.localeCompare(b))) h.update(key).update(JSON.stringify(map.get(key))).update("\u0000");
   return `${map.size}:${h.digest("hex").slice(0, 16)}`;
 }
 
@@ -55,7 +55,10 @@ export function createRuntimeKv<V>(namespace: RuntimeKvNamespace, ttlMs: number)
     return new Map(rows.map((r) => [r.key, r.value as V]));
   }
 
-  return {
+  let writeChain: Promise<void> = Promise.resolve();
+  const write = (key: string, value: V): Promise<void> => api.setUnsafe(key, value);
+
+  const api = {
     async all() {
       if (cache && Date.now() - loadedAt < ttlMs) return cache;
       inFlight ??= loadFromDb()
@@ -76,13 +79,20 @@ export function createRuntimeKv<V>(namespace: RuntimeKvNamespace, ttlMs: number)
       return inFlight;
     },
 
-    async set(key, value) {
+    set(key: string, value: V): Promise<void> {
+      // Serialize writes so parallel sets never drop each other's keys or share a temp file.
+      const run = writeChain.then(() => write(key, value));
+      writeChain = run.catch(() => undefined);
+      return run;
+    },
+
+    async setUnsafe(key: string, value: V): Promise<void> {
       const current = await this.all();
       const next = new Map(current);
       next.set(key, value);
       const db = getDb();
       if (!db) {
-        const partial = `${tmpFile}.${process.pid}.partial`;
+        const partial = `${tmpFile}.${process.pid}.${randomUUID()}.partial`;
         await writeFile(partial, JSON.stringify(Object.fromEntries(next)), "utf8");
         await rename(partial, tmpFile);
         cache = next;
@@ -106,4 +116,5 @@ export function createRuntimeKv<V>(namespace: RuntimeKvNamespace, ttlMs: number)
       return `${namespace}:${contentSig}`;
     },
   };
+  return api;
 }

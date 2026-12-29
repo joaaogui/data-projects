@@ -21,7 +21,7 @@ export const CITY_BADGE_INFO: Record<
   CP: {
     ufLabel: "CP",
     className:
-      "border-indigo-500/30 bg-indigo-500/10 text-indigo-800 dark:border-indigo-400/30 dark:bg-indigo-400/10 dark:text-indigo-200",
+      "border-zinc-500/30 bg-zinc-500/10 text-zinc-800 dark:border-zinc-400/30 dark:bg-zinc-400/10 dark:text-zinc-200",
   },
   RJ: {
     ufLabel: "RJ",
@@ -81,17 +81,17 @@ export const PROVIDER_BUTTON_STYLES: Record<
   quintoandar: {
     label: "QuintoAndar",
     cardClassName:
-      "border-indigo-600/30 bg-indigo-500/10 text-indigo-800 hover:bg-indigo-500/20 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25",
+      "border-zinc-600/30 bg-zinc-500/10 text-zinc-800 hover:bg-zinc-500/20 dark:border-zinc-400/30 dark:bg-zinc-500/15 dark:text-zinc-200 dark:hover:bg-zinc-500/25",
   },
   zapimoveis: {
     label: "Zap Imóveis",
     cardClassName:
-      "border-orange-600/30 bg-orange-500/10 text-orange-900 hover:bg-orange-500/20 dark:border-orange-400/30 dark:bg-orange-500/15 dark:text-orange-200 dark:hover:bg-orange-500/25",
+      "border-zinc-600/30 bg-zinc-500/10 text-zinc-900 hover:bg-zinc-500/20 dark:border-zinc-400/30 dark:bg-zinc-500/15 dark:text-zinc-200 dark:hover:bg-zinc-500/25",
   },
   zap: {
     label: "Zap Imóveis",
     cardClassName:
-      "border-orange-600/30 bg-orange-500/10 text-orange-900 hover:bg-orange-500/20 dark:border-orange-400/30 dark:bg-orange-500/15 dark:text-orange-200 dark:hover:bg-orange-500/25",
+      "border-zinc-600/30 bg-zinc-500/10 text-zinc-900 hover:bg-zinc-500/20 dark:border-zinc-400/30 dark:bg-zinc-500/15 dark:text-zinc-200 dark:hover:bg-zinc-500/25",
   },
   vivareal: {
     label: "Viva Real",
@@ -106,7 +106,7 @@ export const PROVIDER_BUTTON_STYLES: Record<
   netimoveis: {
     label: "Netimóveis",
     cardClassName:
-      "border-sky-600/30 bg-sky-500/10 text-sky-900 hover:bg-sky-500/20 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200 dark:hover:bg-sky-500/25",
+      "border-zinc-600/30 bg-zinc-500/10 text-zinc-900 hover:bg-zinc-500/20 dark:border-zinc-400/30 dark:bg-zinc-500/15 dark:text-zinc-200 dark:hover:bg-zinc-500/25",
   },
 };
 
@@ -128,7 +128,7 @@ export const FLOOR_RARITY_BADGES: Record<FloorRarity, { className: string }> = {
   },
   rare: {
     className:
-      "border-sky-500/50 bg-sky-500/15 text-sky-700 dark:border-sky-400/50 dark:bg-sky-500/20 dark:text-sky-300",
+      "border-zinc-500/50 bg-zinc-500/15 text-zinc-700 dark:border-zinc-400/50 dark:bg-zinc-500/20 dark:text-zinc-300",
   },
   uncommon: {
     className:

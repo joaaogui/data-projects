@@ -72,7 +72,7 @@ curl -fsS https://housing.joaog.site/api/scrape/status
 
 ## Shared state (no sign-in)
 
-The portal is single-owner and has no login or session layer. Filters, favorites, saved views, Q&A and the scrape panel read and write directly to the backend so anyone opening the site shares the same saved state. Same-origin checks (`requireSameOrigin`), rate limiting and Zod validation remain active on mutating routes, and `/api/scrape/cron` still requires `CRON_SECRET`.
+The portal is single-owner and has no login or session layer. Filters, favorites, saved views, Q&A and the scrape panel read and write directly to the backend so anyone opening the site shares the same saved state. Same-origin checks (`requireSameOrigin`, which also rejects requests without browser Origin headers), body-size caps and Zod validation remain active on mutating routes, and `/api/scrape/cron` still requires `CRON_SECRET`.
 
 ## Code map
 
@@ -89,6 +89,6 @@ The portal is single-owner and has no login or session layer. Filters, favorites
 
 Use a disposable development environment without production credentials. From this directory run `pnpm typecheck`, `pnpm lint` and `pnpm test`. For a focused check use, for example, `pnpm exec vitest run src/components/portal/filters src/lib/filter-state.test.ts`.
 
-For UI changes check desktop and mobile. Start with a fresh browser profile, confirm BH, cancel a draft change, apply another, clear all, reload and check saved state. Compare list and map results. Test private actions signed out and signed in with a local account.
+For UI changes check desktop and mobile. Start with a fresh browser profile, confirm BH, cancel a draft change, apply another, clear all, reload and check saved state. Compare list and map results. Test the write actions (preferences, Q&A, scrape panel) from the browser UI.
 
 For a release, distinguish local commit, remote branch, deployment and published data. Verify the deployed revision and the relevant behavior independently. A successful push does not prove a deployment, and deploying the portal does not refresh listings.

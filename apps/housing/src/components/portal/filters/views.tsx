@@ -150,6 +150,10 @@ function ViewNameInput({
   onSubmit: () => void;
   onCancel: () => void;
 }) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
   return (
     <form
       className="flex items-center gap-1 p-1"
@@ -159,7 +163,7 @@ function ViewNameInput({
       }}
     >
       <input
-        autoFocus
+        ref={inputRef}
         value={value}
         maxLength={60}
         onChange={(e) => onChange(e.target.value)}

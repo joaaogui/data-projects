@@ -28,7 +28,7 @@ it.each([
   enqueue.mockResolvedValue({ status: { jobId: "manual" } });
   const response = await POST(new Request("http://localhost/api/scrape/run", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
     body: JSON.stringify({ action: "start", cities }),
   }));
   expect(response.status).toBe(200);
