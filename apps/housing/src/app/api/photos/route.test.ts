@@ -7,7 +7,6 @@ const CACHED_PHOTOS = Array.from({ length: 7 }, (_, i) => ({
 
 const mocks = vi.hoisted(() => ({
   getPropertyFullDetails: vi.fn(),
-  isAuthenticated: vi.fn(),
   galleries: {} as Record<string, Array<{ room: string | null; url: string }>>,
 }));
 mocks.galleries["quintoandar:cachehit"] = CACHED_PHOTOS;
@@ -17,9 +16,6 @@ vi.mock("@/lib/logger", () => ({
 }));
 vi.mock("@/lib/dataset-store", () => ({
   getPropertyFullDetails: mocks.getPropertyFullDetails,
-}));
-vi.mock("@/lib/auth", () => ({
-  isAuthenticated: mocks.isAuthenticated,
 }));
 vi.mock("@/lib/photo-galleries", () => ({
   loadPhotoGalleries: vi.fn(async () => ({ galleries: mocks.galleries, signature: "test" })),
@@ -54,7 +50,6 @@ function htmlRes(html: string, url: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getPropertyFullDetails.mockReturnValue(null);
-  mocks.isAuthenticated.mockReturnValue(true);
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => {
@@ -281,20 +276,6 @@ describe("GET /api/photos", () => {
     expect(json.ok).toBe(true);
     expect(json.source).toBe("cache");
     expect(json.photos).toHaveLength(7);
-    expect(fetchFn).not.toHaveBeenCalled();
-  });
-
-  it("serves anonymous visitors the cached list only, without live lookups or shared caching", async () => {
-    mocks.isAuthenticated.mockReturnValue(false);
-    const fetchFn = vi.fn();
-    vi.stubGlobal("fetch", fetchFn);
-    const target = encodeURIComponent("https://www.netimoveis.com/imovel/anon1");
-    const res = await GET(
-      new Request(`http://localhost/api/photos?provider=netimoveis&id=anon1&url=${target}`),
-    );
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("private, no-store");
-    await expect(res.json()).resolves.toMatchObject({ ok: false, photos: [], source: "none" });
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

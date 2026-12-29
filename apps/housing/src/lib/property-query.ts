@@ -280,7 +280,6 @@ export function computePoolCounts(
   let totalBasePoolCount = 0;
   let recentCount = 0;
   for (const p of evaluated) {
-    if (isRecentlyPublishedListing(p)) recentCount += 1;
     const visible = isCityVisible(p.cityCode, enabledHiddenCities);
     if (visible && p.isActive === false) deactivatedTotalCount += 1;
     if (
@@ -292,10 +291,21 @@ export function computePoolCounts(
       ineligibleActiveCount += 1;
     }
     if (!visible) continue;
+    if (
+      p.isActive !== false &&
+      p.eligible &&
+      (p.photosCount ?? 0) > 0 &&
+      (selectedCities.length === 0 || selectedCities.includes(p.cityCode)) &&
+      isRecentlyPublishedListing(p)
+    ) {
+      recentCount += 1;
+    }
     if (deactivatedFilter === "ACTIVE_ONLY" && !onlyFavorites && p.isActive === false) continue;
     if (deactivatedFilter === "DEACTIVATED_ONLY" && p.isActive !== false) continue;
     const inPool = onlyIneligible ? !p.eligible : showIneligible || onlyFavorites ? true : p.eligible;
-    if (inPool) totalBasePoolCount += 1;
+    if (inPool && (p.isActive === false || (p.photosCount ?? 0) > 0)) {
+      totalBasePoolCount += 1;
+    }
   }
   return { totalBasePoolCount, ineligibleActiveCount, deactivatedTotalCount, recentCount };
 }
@@ -328,7 +338,11 @@ export function buildNeighborhoodOptions(
       Boolean(p.exclusionReason) &&
       p.exclusionReason!
         .split(" · ")
-        .every((r) => /gargalo pendular cr[ií]tico > 35 min/i.test(r));
+        .every((r) =>
+          /(?:gargalo pendular cr[ií]tico|tempo at[eé] o escrit[oó]rio.*acima do limite de 50 min)/i.test(
+            r,
+          ),
+        );
     if (!showIneligible && !onlyIneligible && !p.eligible && !isOnlyCommuteExcluded) continue;
     if (selectedCities.length > 0 && !selectedCities.includes(p.cityCode)) {
       continue;

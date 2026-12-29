@@ -1,6 +1,5 @@
 import { DEFAULT_SCRAPE_CITY } from "@/lib/city-config";
-import { parseJsonBody, scrapeRunSchema } from "@/lib/api-guards";
-import { requireAuth } from "@/lib/auth";
+import { parseJsonBody, requireSameOrigin, scrapeRunSchema } from "@/lib/api-guards";
 import { logger } from "@/lib/logger";
 import { cancelScrapeJob, enqueueScrapeJob } from "@/lib/scrape-jobs";
 import { NextResponse } from "next/server";
@@ -13,8 +12,8 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   const t0 = performance.now();
-  const unauthorized = await requireAuth(request);
-  if (unauthorized) return unauthorized;
+  const crossSite = requireSameOrigin(request);
+  if (crossSite) return crossSite;
   try {
     const parsedBody = await parseJsonBody(request, scrapeRunSchema);
     if (!parsedBody.ok) return parsedBody.response;
@@ -52,7 +51,7 @@ export async function POST(request: Request) {
   } catch (err) {
     logger.error("api/scrape/run", "POST failed", { error: err });
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Erro ao enfileirar o scrape." },
+      { ok: false, error: "Erro ao enfileirar o scrape." },
       { status: 500 },
     );
   }

@@ -58,12 +58,19 @@ export function createSavedView(state: FilterState, name: string, now = new Date
 
 /** The preset a view applies: every filter field, so it replaces cities and neighborhoods too. */
 export function savedViewPreset(view: SavedView): FilterPatch {
-  return snapshotFilters(
-    parseExplorerFiltersObject({
-      ...serializeExplorerFilters(CLEARED_FILTERS),
-      ...view.filters,
-    }),
-  );
+  const base = serializeExplorerFilters(CLEARED_FILTERS);
+  const merged: Record<string, unknown> = {
+    ...base,
+    ...view.filters,
+  };
+  if (
+    !("selectedCities" in view.filters) &&
+    (!("selectedCity" in view.filters) || !view.filters.selectedCity)
+  ) {
+    delete merged.selectedCities;
+    delete merged.selectedCity;
+  }
+  return snapshotFilters(parseExplorerFiltersObject(merged));
 }
 
 export const BUILTIN_VIEWS: Array<{ id: string; name: string; preset: FilterPatch }> = [

@@ -1,8 +1,6 @@
-import { createRateLimiter, getClientIp, type RateLimiter } from "@data-projects/shared";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isValidAllowedListingUrl } from "./listing-url";
-import { processScoped } from "./process-cache";
 
 export const cityCodeSchema = z.enum(["BH", "CP", "SP", "RJ", "BSB"]);
 const looseRecord = z.record(z.string(), z.unknown());
@@ -12,8 +10,8 @@ export const qaPostSchema = z.object({
   action: z.enum(["ask", "answer", "delete", "clear"]).default("ask"),
   id: z.string().trim().max(200).optional(),
   propertyKey: z.string().max(500).optional(),
-  question: z.string().max(10_000).optional(),
-  answer: z.string().max(100_000).optional(),
+  question: z.string().max(1_500).optional(),
+  answer: z.string().max(12_000).optional(),
   propertySnapshot: looseRecord.optional(),
   contextSummary: z.string().max(50_000).optional(),
   weights: looseRecord.optional(),
@@ -81,18 +79,6 @@ export const geocodeSchema = z.object({
     .default([]),
 });
 
-export const loginSchema = z.object({
-  username: z.string().trim().min(1).max(100),
-  password: z.string().min(1).max(500),
-  next: z.string().max(500).optional(),
-});
-
-export const passwordChangeSchema = z.object({
-  currentPassword: z.string().min(1).max(500),
-  newPassword: z.string().min(12).max(500),
-  next: z.string().max(500).optional(),
-});
-
 /** `<cityCode>:<bairro>` as used by the scoring engine, e.g. "CP:Jd. Guanabara". */
 export const neighborhoodResearchKeySchema = z
   .string()
@@ -135,24 +121,27 @@ export async function parseJsonBody<T>(request: Request, schema: z.ZodType<T>): 
   return parseWith(schema, raw);
 }
 
-const limiters = processScoped<Map<string, RateLimiter>>("api-rate-limiters", () => new Map());
-
-/** Per-client fixed-window limit (in-memory, per instance). Returns a 429 response when exceeded. */
-export function enforceRateLimit(
-  request: Request,
-  bucket: string,
-  limit: number,
-  windowMs: number,
-): NextResponse | null {
-  let limiter = limiters.get(bucket);
-  if (!limiter) {
-    limiter = createRateLimiter({ limit, windowMs });
-    limiters.set(bucket, limiter);
+/**
+ * Rejects browser-originated cross-site writes. Requests without Origin/Sec-Fetch-Site
+ * (curl, server-to-server) pass; they carry no ambient cookie authority.
+ */
+export function requireSameOrigin(request: Request): NextResponse | null {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") {
+    return NextResponse.json({ ok: false, error: "Origem não permitida." }, { status: 403 });
   }
-  const decision = limiter.check(getClientIp(request));
-  if (decision.success) return null;
-  return NextResponse.json(
-    { ok: false, error: "Muitas requisições. Tente novamente em instantes." },
-    { status: 429, headers: { "Retry-After": String(decision.retryAfter ?? 60) } },
-  );
+  const origin = request.headers.get("origin");
+  if (origin) {
+    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+    let originHost = "";
+    try {
+      originHost = new URL(origin).host;
+    } catch {
+      // fall through to rejection
+    }
+    if (!host || originHost !== host) {
+      return NextResponse.json({ ok: false, error: "Origem não permitida." }, { status: 403 });
+    }
+  }
+  return null;
 }

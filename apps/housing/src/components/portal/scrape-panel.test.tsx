@@ -80,7 +80,8 @@ describe("ScrapePanel", () => {
         })}
       />,
     );
-    expect(screen.getByText(/BH:Funcionários/)).toBeTruthy();
+    expect(screen.getByText(/Funcionários/)).toBeTruthy();
+    expect(screen.queryByText(/BH:Funcionários/)).toBeNull();
     expect(screen.getByText(/Runner local offline/)).toBeTruthy();
   });
 
@@ -98,7 +99,7 @@ describe("ScrapePanel", () => {
     expect(ctl.startScrapeJob).toHaveBeenCalledWith({
       mode: "full_sync",
       cities: ["BH", "SP"],
-      neighborhoods: ["BH:Funcionários"],
+      neighborhoods: ["Funcionários"],
     });
   });
 

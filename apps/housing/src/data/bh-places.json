@@ -138,12 +138,5 @@
     "lat": -19.8748644,
     "lng": -43.9782694,
     "source": "way/327651265"
-  },
-  {
-    "name": "McDonald’s BH Shopping",
-    "address": "BR-356, 3049 · shopping (aprox.)",
-    "lat": -19.9737,
-    "lng": -43.9455,
-    "source": "manual"
   }
 ]

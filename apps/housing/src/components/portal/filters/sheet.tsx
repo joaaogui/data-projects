@@ -21,7 +21,9 @@ const COUNT_DEBOUNCE_MS = 200;
 /** Debounced live result count for the draft filters. */
 function useDraftCount(ctl: PortalController, draft: FilterStore) {
   const state = useFilterSelector(draft, (s) => s);
-  const [total, setTotal] = useState<number | null>(null);
+  const [total, setTotal] = useState<number | null>(
+    typeof ctl.filteredTotal === "number" ? ctl.filteredTotal : null,
+  );
   const [loading, setLoading] = useState(false);
   const { postPropertyQuery, queryWeights, favoriteKeys } = ctl;
   useEffect(() => {
@@ -79,6 +81,7 @@ export function FilterSheet({
 
   useEffect(() => {
     closeRef.current?.focus();
+    if (inline) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -89,7 +92,7 @@ export function FilterSheet({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, [onClose, inline]);
 
   const { applyFilterPatch } = ctl;
   const enabled = useFilterSelector(draft, (state) => state.enabledHiddenCities);
@@ -162,25 +165,34 @@ export function FilterSheet({
           <ListingSection ctx={ctx} />
           <AdvancedSection ctx={ctx} />
         </div>
-        <div className="flex shrink-0 gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
           <button
             type="button"
             onClick={() => draft.setState(clearFilters(draft.getState()))}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-[13px] font-semibold hover:bg-secondary sm:min-h-10"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg px-2 text-[13px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:min-h-9"
           >
             Limpar tudo
           </button>
-          <button
-            type="button"
-            onClick={apply}
-            data-testid="apply-filters"
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 sm:min-h-10"
-          >
-            {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {total === null
-              ? "Ver imóveis"
-              : `Ver ${total.toLocaleString("pt-BR")} ${total === 1 ? "imóvel" : "imóveis"}`}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border px-3.5 text-[13px] font-semibold text-foreground hover:bg-secondary sm:min-h-9"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={apply}
+              data-testid="apply-filters"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:opacity-90 sm:min-h-9"
+            >
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {total === null
+                ? "Ver imóveis"
+                : `Ver ${total.toLocaleString("pt-BR")} ${total === 1 ? "imóvel" : "imóveis"}`}
+            </button>
+          </div>
         </div>
     </>
   );

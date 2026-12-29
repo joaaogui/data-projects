@@ -247,24 +247,20 @@ describe("PropertyCard — collapsed card", () => {
     const { container } = render(<PropertyCard {...buildProps()} />);
 
     expect(screen.getByTestId("photo-showcase")).toBeTruthy();
-    expect(screen.getByText("BH")).toBeTruthy();
-    expect(container.textContent).toContain("#1 em BH");
+    expect(container.textContent).toContain("#1 BH");
     expect(container.textContent).toContain("15 min do Nu");
-    expect(container.textContent).toContain("🕒 3 dias");
-    expect(container.textContent).toContain("Funcionários — Rua de Teste, 100");
+    expect(container.textContent).toContain("Funcionários");
+    expect(container.textContent).toContain("Rua de Teste, 100");
     expect(container.textContent).toContain("60 m²");
     expect(container.textContent).toContain("88.5 pts");
     expect(container.textContent).toContain("R$ 3.100/mês");
-    expect(container.textContent).toContain("Alug R$ 2.500 + Cond R$ 500 + IPTU R$ 100");
+    expect(container.textContent).toContain("Alug 2.500 + Cond 500 + IPTU 100");
     expect(screen.getByText("5º andar")).toBeTruthy();
     expect(screen.getByText("Tem AC")).toBeTruthy();
     expect(screen.getByText("Confira a vaga")).toBeTruthy();
     expect(screen.queryByText("Prós:")).toBeNull();
     expect(container.textContent).not.toContain("Ótimo custo-benefício");
     expect(container.textContent).not.toContain("Narrativa completa");
-    expect(
-      screen.getByRole("button", { name: "Adicionar aos favoritos" }),
-    ).toBeTruthy();
     expect(screen.getByRole("link", { name: /Abrir no QuintoAndar/ })).toBeTruthy();
     expect(
       (screen.getByRole("link", { name: /Abrir no QuintoAndar/ }) as HTMLAnchorElement)
@@ -372,20 +368,9 @@ describe("PropertyCard — card states", () => {
     });
     const { container } = render(<PropertyCard {...props} />);
 
-    expect(container.textContent).toContain("Condomínio Ed. Horizonte");
-    expect(container.textContent).toContain("Mobiliado: Sim");
+    expect(container.textContent).toContain("Ed. Horizonte");
+    expect(container.textContent).toContain("Mobiliado");
     expect(container.textContent).not.toMatch(/Semi/);
-    // The favorite button is icon-only (a0e91e0): the favorited state is
-    // carried by the aria-label/title and the filled heart.
-    const favoriteButton = screen.getByRole("button", {
-      name: "Remover dos favoritos",
-    });
-    expect(favoriteButton.getAttribute("title")).toBe(
-      "Remover dos favoritos",
-    );
-    expect(
-      favoriteButton.querySelector("svg")?.getAttribute("class") ?? "",
-    ).toContain("fill-rose-500");
     expect(screen.getByTestId("photo-showcase").dataset.favorite).toBe("true");
   });
 });
@@ -429,15 +414,10 @@ describe("PropertyCard — actions", () => {
     const props = buildProps();
     const { container } = render(<PropertyCard {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar aos favoritos" }));
-    expect(props.toggleFavorite).toHaveBeenCalledWith(KEY);
     fireEvent.click(screen.getByRole("button", { name: "stub-favoritar" }));
-    expect(props.toggleFavorite).toHaveBeenCalledTimes(2);
+    expect(props.toggleFavorite).toHaveBeenCalledWith(KEY);
+    expect(props.toggleFavorite).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: /Galeria \(8\)/ }));
-    expect(props.setGalleryState).toHaveBeenCalledWith(
-      expect.objectContaining({ initialIndex: 0 }),
-    );
     fireEvent.click(screen.getByRole("button", { name: "stub-galeria" }));
     expect(props.setGalleryState).toHaveBeenCalledWith(
       expect.objectContaining({ initialIndex: 2 }),
@@ -544,7 +524,7 @@ describe("PropertyCard — expanded drawer", () => {
     expect(screen.getByText("Bairro: +10")).toBeTruthy();
     expect(screen.getByText("Modernidade: +10")).toBeTruthy();
     expect(screen.getByText("Memória de cálculo detalhada.")).toBeTruthy();
-    expect(screen.getByText(/Fotos Internas Raspadas \(3 fotos/)).toBeTruthy();
+    expect(screen.getByText(/Fotos do imóvel \(3 fotos/)).toBeTruthy();
     expect(screen.getByText("Descrição Original do Anúncio")).toBeTruthy();
     expect(screen.getByText("Descrição curta do anúncio")).toBeTruthy();
     expect(screen.getByText("Conforto, Luz & Praticidade")).toBeTruthy();
@@ -574,14 +554,11 @@ describe("PropertyCard — expanded drawer", () => {
     });
     render(<PropertyCard {...props} />);
 
-    expect(screen.getByText(/Fotos Internas Raspadas \(13 fotos/)).toBeTruthy();
+    expect(screen.getByText(/Fotos do imóvel \(13 fotos/)).toBeTruthy();
     expect(screen.getByText("Descrição completa vinda dos detalhes")).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole("button", { name: /Ver todas as 13 fotos/ }),
-    );
-    expect(props.setGalleryState).toHaveBeenCalledWith(
-      expect.objectContaining({ initialIndex: 12 }),
-    );
+    expect(
+      screen.getByRole("button", { name: /Abrir Galeria em Tela Cheia \(13\)/ }),
+    ).toBeTruthy();
   });
 
   it("omits photo and feature sections when the listing has none", () => {
@@ -603,11 +580,10 @@ describe("PropertyCard — expanded drawer", () => {
     });
     render(<PropertyCard {...props} />);
 
-    expect(screen.queryByText(/Fotos Internas Raspadas/)).toBeNull();
+    expect(screen.queryByText(/Fotos do imóvel/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Galeria \(/ })).toBeNull();
     expect(screen.queryByText("Conforto, Luz & Praticidade")).toBeNull();
     expect(screen.queryByText(/Descrição Original do Anúncio/)).toBeNull();
-    expect(screen.getByText("Carregando análise completa…")).toBeTruthy();
   });
 });
 
@@ -694,12 +670,12 @@ describe("PropertyCard — enriched badges & tooltips", () => {
     const priceBadge = screen.getByTestId("monthly-price-badge");
     const title = priceBadge.getAttribute("title") ?? "";
     expect(title).toContain("Pacote total: R$ 63/m² (Aluguel: R$ 50/m²)");
-    expect(title).toContain("Condomínio: 16% do pacote mensal (R$ 10.0/m²)");
+    expect(title).toContain("Condomínio: 16% do pacote mensal (R$ 10,0/m²)");
     expect(title).toContain(
       "Portal anunciava R$ 2.800, ajustado para R$ 3.000 conforme descrição",
     );
     expect(title).toContain(
-      "Preço de venda: R$ 720.000 (R$ 12.000/m² · Yield: 5.00% a.a.)",
+      "Preço de venda: R$ 720.000 (R$ 12.000/m² · Yield: 5,00% a.a.)",
     );
   });
 

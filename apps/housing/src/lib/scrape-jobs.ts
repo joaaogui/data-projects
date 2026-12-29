@@ -49,8 +49,8 @@ function toPortalStatus(row: JobRow, workerAvailable: boolean): ScrapeJobStatus 
   };
   if (row.status === "queued") {
     base.phase = workerAvailable
-      ? "Na fila — o runner local vai iniciar em instantes..."
-      : "Na fila — aguardando o runner local (Mac) ficar online.";
+      ? "Na fila — o worker AVELL vai iniciar em instantes..."
+      : "Na fila — aguardando o worker (AVELL) ficar online.";
   }
   if (row.status === "cancelled") {
     base.phase = "Cancelado";

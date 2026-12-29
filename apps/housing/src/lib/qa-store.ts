@@ -185,7 +185,7 @@ export function sanitizePropertySnapshot(
     cityRank: nullNumField("cityRank", null),
     furnitureTier,
     breakdown,
-    url: strField("url", "", 1000),
+    url: safeHttpUrl(strField("url", "", 1000)),
     shortJustification: strField("shortJustification", "", 2000),
     description: nullStrField("description", null, 2000),
     thumbnailUrl: nullStrField("thumbnailUrl", null, 1000),
@@ -207,6 +207,16 @@ export function sanitizePropertySnapshot(
           : undefined,
     exclusionReason: nullStrField("exclusionReason", fb.exclusionReason ?? null, 600),
   };
+}
+
+function safeHttpUrl(value: string): string {
+  if (!value) return "";
+  try {
+    const protocol = new URL(value).protocol;
+    return protocol === "https:" || protocol === "http:" ? value : "";
+  } catch {
+    return "";
+  }
 }
 
 export function parseQaRaw(raw: unknown): PropertyQuestionItem[] {
@@ -278,7 +288,7 @@ function readTmpQaItems(): PropertyQuestionItem[] {
   }
 }
 
-export async function loadQaStore(options?: { bypassCache?: boolean }): Promise<PropertyQuestionItem[]> {
+export async function loadQaStore(options?: { bypassCache?: boolean; strict?: boolean }): Promise<PropertyQuestionItem[]> {
   const db = getDb();
   if (!db) {
     memQaItems ??= readTmpQaItems();
@@ -302,6 +312,7 @@ export async function loadQaStore(options?: { bypassCache?: boolean }): Promise<
       }
       return memQaItems ?? items;
     } catch (err) {
+      if (options?.strict) throw err;
       logger.warn("qa-store", "load failed; serving last known items", { error: err });
       return memQaItems ?? [];
     } finally {
@@ -318,11 +329,11 @@ export async function saveQaItems(items: PropertyQuestionItem[]): Promise<void> 
   qaStoreWriteVersion += 1;
   inFlightQaLoad = null;
   const previousItems = memQaItems;
-  memQaItems = [...items];
-  lastQaDbLoadMs = Date.now();
-  for (const listener of qaChangeListeners) listener();
   const db = getDb();
   if (!db) {
+    memQaItems = [...items];
+    lastQaDbLoadMs = Date.now();
+    for (const listener of qaChangeListeners) listener();
     const partial = `${TMP_QA_FILE}.${process.pid}.partial`;
     await writeFile(partial, JSON.stringify({ items }), "utf8");
     await rename(partial, TMP_QA_FILE);
@@ -334,12 +345,13 @@ export async function saveQaItems(items: PropertyQuestionItem[]): Promise<void> 
       VALUES (${DEFAULT_QA_ROW_ID}, ${JSON.stringify(items)}::jsonb, now())
       ON CONFLICT (id) DO UPDATE SET items = EXCLUDED.items, updated_at = now()
     `);
+    memQaItems = [...items];
+    lastQaDbLoadMs = Date.now();
+    for (const listener of qaChangeListeners) listener();
   } catch (err) {
-    // The caller reports the failure, so readers must not keep seeing the unsaved items:
-    // restore the last known copy and expire it so the next read goes back to the database.
+    // Readers never saw the unsaved items; keep the last known copy and expire it.
     memQaItems = previousItems;
     lastQaDbLoadMs = 0;
-    for (const listener of qaChangeListeners) listener();
     throw err;
   }
 }

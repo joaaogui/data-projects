@@ -4,7 +4,6 @@ import { POST } from "./run/route";
 
 const enqueue = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/scrape-jobs", () => ({ enqueueScrapeJob: enqueue }));
-vi.mock("@/lib/auth", () => ({ requireAuth: async () => null }));
 
 afterEach(() => {
   vi.unstubAllEnvs();

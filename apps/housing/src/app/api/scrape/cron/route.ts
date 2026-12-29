@@ -1,7 +1,14 @@
 import { DEFAULT_SCRAPE_CITY } from "@/lib/city-config";
 import { logger } from "@/lib/logger";
 import { enqueueScrapeJob } from "@/lib/scrape-jobs";
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+
+function bearerMatches(header: string | null, secret: string): boolean {
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const supplied = Buffer.from(header ?? "");
+  return expected.length === supplied.length && timingSafeEqual(expected, supplied);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +21,7 @@ export async function GET(request: Request) {
     );
   }
 
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!bearerMatches(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
@@ -41,7 +48,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: error instanceof Error ? error.message : "Could not queue daily sync.",
+        error: "Could not queue daily sync.",
       },
       { status: 500 },
     );

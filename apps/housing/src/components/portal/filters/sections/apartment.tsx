@@ -10,7 +10,7 @@ export function ApartmentSection({ ctx }: { ctx: SectionContext }) {
   const { state, set, activeIn, option } = useSectionState(ctx.store);
   const anyFurniture = state.selectedFurnitureTiers.length === 0 && state.furnishedFilter === "ALL";
   return (
-    <Section title="Apartamento" activeCount={activeIn(GROUPS)}>
+    <Section title="Apartamento" activeCount={activeIn(GROUPS)} defaultOpen>
       <Field label="Andar">
         <div className="flex flex-wrap gap-1.5">
           {FLOOR_OPTIONS.map((o) => (

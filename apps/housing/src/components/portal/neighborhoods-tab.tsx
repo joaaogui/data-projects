@@ -658,11 +658,13 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                     <td className="px-3 py-3 whitespace-nowrap font-mono">
                       {n.commuteTime}
                     </td>
-                    <td className="px-3 py-3 min-w-[560px] max-w-xl leading-relaxed text-muted-foreground space-y-1.5">
-                      <RationaleText short={n.shortRationale} detailed={n.detailedJustification} />
+                    <td className="px-3 py-3 min-w-[360px] max-w-md leading-relaxed text-muted-foreground space-y-1.5">
+                      <div className="max-h-24 overflow-y-auto pr-1">
+                        <RationaleText short={n.shortRationale} detailed={n.detailedJustification} />
+                      </div>
                       <details className="group rounded-lg border bg-background/60 p-2.5 text-[11px]">
                         <summary className="cursor-pointer font-semibold text-muted-foreground hover:text-foreground">
-                          Ver memória de cálculo e notas quebradas
+                          Ver detalhamento da nota e memória de cálculo
                         </summary>
                         <p className="mt-1.5 leading-relaxed text-muted-foreground">
                           {n.dynamicJustification}

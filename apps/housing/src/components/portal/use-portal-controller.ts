@@ -41,7 +41,6 @@ import {
   selectableCities,
 } from "@/lib/city-config";
 import {
-  buildBenchmarkStats,
   parseExplorerFiltersObject,
   serializeExplorerFilters,
   type FloorFilterOption,
@@ -53,8 +52,6 @@ import {
   toQueryFilters,
   type DatasetMeta,
   type PropertyCardDTO,
-  type PropertyQueryRequest,
-  type PropertyQueryResponse,
 } from "@/lib/property-query";
 import { computeReferenceNeighborhoods } from "@/lib/reference-neighborhood";
 import {
@@ -83,50 +80,23 @@ import {
 
 import { upsertBoundedRecord } from "@/components/portal/constants";
 
-const MAX_CLIENT_QUERY_CACHE_ENTRIES = 24;
-const PREFERENCES_SAVE_DEBOUNCE_MS = 800;
-const WEIGHTS_QUERY_DEBOUNCE_MS = 250;
-/** Ignore pushed QA snapshots briefly after a local optimistic change so it isn't undone. */
-const QA_PUSH_MUTATION_GRACE_MS = 1500;
-const MAX_DETAILS_CACHE_ENTRIES = 40;
-const EMPTY_BENCHMARK_STATS = buildBenchmarkStats([]);
-const EMPTY_DETAILS_MAP = new Map<string, PropertyCardDTO>();
-const EMPTY_NEIGHBORHOOD_RESEARCH: NonNullable<DatasetMeta["neighborhoodResearch"]> = {};
-const EMPTY_NEIGHBORHOOD_QOL: NonNullable<DatasetMeta["neighborhoodQol"]> = {};
+import {
+  EMPTY_BENCHMARK_STATS,
+  EMPTY_DETAILS_MAP,
+  EMPTY_NEIGHBORHOOD_QOL,
+  EMPTY_NEIGHBORHOOD_RESEARCH,
+  MAX_CLIENT_QUERY_CACHE_ENTRIES,
+  MAX_DETAILS_CACHE_ENTRIES,
+  PREFERENCES_SAVE_DEBOUNCE_MS,
+  QA_PUSH_MUTATION_GRACE_MS,
+  URL_PUSH_DEBOUNCE_MS,
+  WEIGHTS_QUERY_DEBOUNCE_MS,
+  postPropertyQuery,
+  type HousingPortalProps,
+  type ListState,
+} from "@/components/portal/controller-types";
 
-interface ListState {
-  key: string;
-  datasetHash: string;
-  items: PropertyCardDTO[];
-  total: number;
-  facets: PropertyQueryResponse["facets"] | null;
-  relaxations: PropertyQueryResponse["relaxations"];
-}
-
-async function postPropertyQuery(
-  body: PropertyQueryRequest,
-  signal?: AbortSignal,
-): Promise<PropertyQueryResponse> {
-  const res = await fetch("/api/properties", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
-  if (!res.ok) throw new Error(`properties query failed (${res.status})`);
-  return (await res.json()) as PropertyQueryResponse;
-}
-
-export type HousingPortalProps = {
-  initialMeta: DatasetMeta;
-  initialQuery: PropertyQueryResponse;
-  initialQueryKey: string;
-  initialPreferences?: SharedUserPreferences;
-  /** Filters from the page URL; they win over the saved preferences. */
-  initialUrlFilters?: FilterState | null;
-};
-
-const URL_PUSH_DEBOUNCE_MS = 350;
+export type { HousingPortalProps } from "@/components/portal/controller-types";
 
 export function usePortalController({
   initialMeta,
@@ -801,8 +771,11 @@ export function usePortalController({
     applySharedPreferencesToState,
   ]);
 
+  const hasUrlFilterOverrideRef = useRef<boolean>(Boolean(initialUrlFilters));
+
   const syncPreferencesFromServer = useCallback(async () => {
     if (
+      hasUrlFilterOverrideRef.current ||
       hasUnsavedLocalPrefsRef.current ||
       localPrefRevRef.current > ackedPrefRevRef.current
     ) {
@@ -851,22 +824,9 @@ export function usePortalController({
     const handleFocus = () => {
       void syncPreferencesFromServer();
     };
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        void syncPreferencesFromServer();
-      }
-    };
     window.addEventListener("focus", handleFocus);
-    document.addEventListener("visibilitychange", handleVisibility);
-    const interval = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void syncPreferencesFromServer();
-      }
-    }, 10000);
     return () => {
       window.removeEventListener("focus", handleFocus);
-      document.removeEventListener("visibilitychange", handleVisibility);
-      clearInterval(interval);
     };
   }, [syncPreferencesFromServer]);
 
@@ -1557,6 +1517,7 @@ export function usePortalController({
         : cache.get(queryKey);
     const need = cached ? Math.min(visibleCount, cached.total) : visibleCount;
     if (cached && cached.items.length >= need) {
+      lastSearchQueryRef.current = deferredSearchQuery;
       if (current !== cached) startListTransition(() => setListState(cached));
       return;
     }
@@ -1679,15 +1640,19 @@ export function usePortalController({
     Map<string, Promise<PropertyCardDTO | null>>
   >(new Map());
 
+  const detailsStateRef = useRef(detailsState);
+  detailsStateRef.current = detailsState;
+
   const fetchDetails = useCallback(
     async (keys: string[]): Promise<Map<string, PropertyCardDTO>> => {
       const wk = detailsWeightsKey;
+      const curDetails = detailsStateRef.current;
       const found = new Map<string, PropertyCardDTO>();
       const missing: string[] = [];
       for (const k of keys) {
         const hit =
-          detailsState.weightsKey === wk
-            ? detailsState.byKey.get(k)
+          curDetails.weightsKey === wk
+            ? curDetails.byKey.get(k)
             : undefined;
         if (hit) found.set(k, hit);
         else missing.push(k);
@@ -1745,7 +1710,7 @@ export function usePortalController({
       );
       return found;
     },
-    [detailsWeightsKey, detailsState, queryWeights, enabledHiddenCities],
+    [detailsWeightsKey, queryWeights, enabledHiddenCities],
   );
 
   const neededDetailKeys = useMemo(
@@ -1994,6 +1959,14 @@ export function usePortalController({
   const [copiedTop50Count, setCopiedTop50Count] = useState<number | null>(null);
   const copyTop50TimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useEffect(() => {
+    return () => {
+      if (copyTop50TimerRef.current) {
+        clearTimeout(copyTop50TimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopyTop50ForAi = useCallback(async () => {
     if (filteredTotal === 0) return;
     const countToCopy = Math.min(50, filteredTotal);
@@ -2049,6 +2022,7 @@ export function usePortalController({
     if (baseSlice.some((p) => `${p.provider}:${p.id}` === focusedPropertyKey)) {
       return baseSlice;
     }
+    if (!itemsByKey.has(focusedPropertyKey)) return baseSlice;
     const target = resolveProperty(focusedPropertyKey);
     if (!target) return baseSlice;
     return [target, ...baseSlice];
@@ -2056,6 +2030,7 @@ export function usePortalController({
     filteredItems,
     visibleCount,
     focusedPropertyKey,
+    itemsByKey,
     detailsByKey,
     resolveProperty,
   ]);
@@ -2141,16 +2116,14 @@ export function usePortalController({
           );
         }
         if (photos.length > currentPhotos.length) {
-          setExtraPhotosByKey((prev) => {
-            const next = upsertBoundedRecord(prev, key, photos);
-            const activeKeys = new Set(Object.keys(next));
-            for (const fk of fetchedPhotoKeysRef.current) {
-              if (!activeKeys.has(fk)) {
-                fetchedPhotoKeysRef.current.delete(fk);
-              }
+          const next = upsertBoundedRecord(extraPhotosByKey, key, photos);
+          const activeKeys = new Set(Object.keys(next));
+          for (const fk of fetchedPhotoKeysRef.current) {
+            if (!activeKeys.has(fk)) {
+              fetchedPhotoKeysRef.current.delete(fk);
             }
-            return next;
-          });
+          }
+          setExtraPhotosByKey((prev) => upsertBoundedRecord(prev, key, photos));
         }
       })
       .catch(() => {});

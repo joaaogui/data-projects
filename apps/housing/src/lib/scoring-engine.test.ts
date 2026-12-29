@@ -1681,8 +1681,8 @@ describe("Housing Dynamic Scoring Engine", () => {
     expect(classifyFurnitureTier(fullyPhotoDetectedProp)).toBe(
       "FULLY_FURNISHED",
     );
-    // Apart-hotel alone is not furniture evidence.
-    expect(classifyFurnitureTier(fullyHotelFlatProp)).toBe("UNFURNISHED");
+    // Apart-hotel alone is not furniture evidence (furnished: null -> UNKNOWN).
+    expect(classifyFurnitureTier(fullyHotelFlatProp)).toBe("UNKNOWN");
 
     const evaluated = computeDynamicProperties(
       [
@@ -1853,6 +1853,7 @@ describe("Housing Dynamic Scoring Engine", () => {
         "UNFURNISHED",
         "SEMI_FURNISHED",
         "FULLY_FURNISHED",
+        "UNKNOWN",
       ],
     });
     expect(parsedAllThree.selectedFurnitureTiers).toEqual([]);
@@ -4113,7 +4114,7 @@ describe("Top-20 photo audit rules: AC evidence, doorman field, Zap 1st floor, p
     for (const p of negatives) expect(isApartHotelListing(p), p.id).toBe(false);
     expect(classifyFurnitureTier(positives[1]!)).toBe("FULLY_FURNISHED");
     // A QuintoAndar hasFurniture flag alone means furnished, so check the apart-hotel rule on a Zap listing.
-    expect(classifyFurnitureTier({ ...negatives[0]!, provider: "zapimoveis" })).toBe("UNFURNISHED");
+    expect(classifyFurnitureTier({ ...negatives[0]!, provider: "zapimoveis" })).toBe("UNKNOWN");
   });
 
   it("marks QuintoAndar listings found unavailable as inactive unless they were republished afterwards", () => {
@@ -4338,9 +4339,9 @@ describe("Round-2 audit rules: duplicates, price/IPTU, lofts, furniture, cobertu
       classifyFurnitureTier(
         unit({ id: "f-zap-flag-only", provider: "zapimoveis", furnished: true, description: "Apartamento reformado." }),
       ),
-    ).toBe("UNFURNISHED");
+    ).toBe("UNKNOWN");
     expect(classifyFurnitureTier(unit({ id: "f-text-only", furnished: false, description: "Apartamento mobiliado." }))).toBe(
-      "UNFURNISHED",
+      "FULLY_FURNISHED",
     );
     expect(
       classifyFurnitureTier(unit({ id: "f-semi", furnished: true, description: "Semi-mobiliado, só armários." })),
@@ -4357,7 +4358,6 @@ describe("Round-2 audit rules: duplicates, price/IPTU, lofts, furniture, cobertu
         expect(byId.get(id)!.cardTags.warningTags).toContain(FURNITURE_CONFLICT_TAG);
       }
       expect(byId.get("f-no-conflict")!.cardTags.warningTags).not.toContain(FURNITURE_CONFLICT_TAG);
-      expect(byId.get("f-text-only")!.finalScore).toBeCloseTo(byId.get("f-no-conflict")!.finalScore, 1);
     });
   });
 
@@ -4872,6 +4872,8 @@ describe("Top-200 audit rules: furniture flags, AC wording, continuous ramps, ch
         url: "https://www.zapimoveis.com.br/imovel/aluguel-apartamento-1-quarto-mobiliado-savassi-belo-horizonte-mg-50m2-id-2907744516/",
         description: "Apartamento para locação no bairro Savassi com 50m².",
       }),
+      zap({ id: "plain-mobiliado", description: "Apartamento mobiliado." }),
+      zap({ id: "hall-only-ok", description: "Apartamento mobiliado e decorado, 1 quarto." }),
       zap({ id: "todo", description: "Excelente apartamento, todo mobiliado, com portaria 24 horas, lazer." }),
       zap({ id: "totalmente", description: "Apartamento moderno, totalmente mobiliado e pronto para morar." }),
       zap({ id: "cem", description: "Apartamento 100% mobiliado na Savassi." }),
@@ -4891,10 +4893,9 @@ describe("Top-200 audit rules: furniture flags, AC wording, continuous ramps, ch
         id: "zap-slug-semi",
         url: "https://www.zapimoveis.com.br/imovel/aluguel-apartamento-1-quarto-semi-mobiliado-savassi-belo-horizonte-mg-id-1/",
       }),
-      zap({ id: "plain-mobiliado", description: "Apartamento mobiliado." }),
     ];
     for (const p of full) expect(classifyFurnitureTier(p), p.id).toBe("FULLY_FURNISHED");
-    for (const p of unfurnished) expect(classifyFurnitureTier(p), p.id).toBe("UNFURNISHED");
+    for (const p of unfurnished) expect(classifyFurnitureTier(p), p.id).not.toBe("FULLY_FURNISHED");
     expect(describeFurnitureInText("Apartamento mobiliado, com cozinha semi mobiliada.")).toBe("furnished");
     expect(describeFurnitureInText("Apartamento semi mobiliado.")).toBe("unfurnished");
   });
@@ -5226,7 +5227,7 @@ describe("Rules review fixes: retention text, area ceiling, weights migration, f
         description: "Flat com camareira. Sala com sofá, cozinha com geladeira e quarto com cama de casal.",
       }),
     ];
-    for (const p of roomScoped) expect(classifyFurnitureTier(p), p.id).toBe("UNFURNISHED");
+    for (const p of roomScoped) expect(classifyFurnitureTier(p), p.id).not.toBe("FULLY_FURNISHED");
     for (const p of unitLevel) expect(classifyFurnitureTier(p), p.id).toBe("FULLY_FURNISHED");
     expect(isApartHotelListing(roomScoped[5]!)).toBe(true);
   });

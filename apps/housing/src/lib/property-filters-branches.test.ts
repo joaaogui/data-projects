@@ -590,7 +590,7 @@ describe("parseExplorerFiltersObject / serializeExplorerFilters", () => {
       "FULLY_FURNISHED",
     ]);
     const all = parseExplorerFiltersObject({
-      selectedFurnitureTiers: ["UNFURNISHED", "FULLY_FURNISHED"],
+      selectedFurnitureTiers: ["UNFURNISHED", "FULLY_FURNISHED", "UNKNOWN"],
     });
     expect(all.selectedFurnitureTiers).toEqual([]);
     expect(all.furnishedFilter).toBe("ALL");
@@ -614,7 +614,7 @@ describe("parseExplorerFiltersObject / serializeExplorerFilters", () => {
     expect(oldPair.selectedFurnitureTiers).toEqual(["UNFURNISHED"]);
     expect(oldPair.furnishedFilter).toBe("UNFURNISHED");
     const oldAll = parseExplorerFiltersObject({
-      selectedFurnitureTiers: ["UNFURNISHED", "SEMI_FURNISHED", "FULLY_FURNISHED"],
+      selectedFurnitureTiers: ["UNFURNISHED", "SEMI_FURNISHED", "FULLY_FURNISHED", "UNKNOWN"],
     });
     expect(oldAll.selectedFurnitureTiers).toEqual([]);
     expect(oldAll.furnishedFilter).toBe("ALL");

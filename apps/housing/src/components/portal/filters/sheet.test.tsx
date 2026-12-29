@@ -127,8 +127,8 @@ describe("FilterSheet — Preço & tamanho", () => {
     const ctl = buildCtl();
     renderSheet(ctl);
 
-    fireEvent.click(screen.getByRole("button", { name: /^45–72 m²/ }));
-    expect(applyDraft(ctl)).toMatchObject({ minAreaM2: 45, maxAreaM2: 72 });
+    fireEvent.click(screen.getByRole("button", { name: /^≥ 65 m²/ }));
+    expect(applyDraft(ctl)).toMatchObject({ minAreaM2: 65, maxAreaM2: null });
 
     fireEvent.click(screen.getByRole("button", { name: "Personalizar…" }));
     fireEvent.change(screen.getByLabelText("Área mínima (m²)"), { target: { value: "55" } });

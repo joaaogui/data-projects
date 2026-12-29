@@ -45,7 +45,7 @@ The file option only controls snapshot reads. It does **not** disable database w
 
 ## Trace a refresh
 
-1. The portal's authenticated `POST /api/scrape/run` enqueues or cancels a job in Neon. It does not launch a process. With no explicit cities the route defaults to BH only. Browsing filters do not change the scrape cities. Other cities require explicit selection in the scrape panel or API. Check the request payload for the actual scope.
+1. The portal's `POST /api/scrape/run` enqueues or cancels a job in Neon. It does not launch a process. With no explicit cities the route defaults to BH only. Browsing filters do not change the scrape cities. Other cities require explicit selection in the scrape panel or API. Check the request payload for the actual scope.
 2. Separately, [vercel.json](vercel.json) schedules [the cron route](src/app/api/scrape/cron/route.ts) daily at 09:00 UTC. It requires `CRON_SECRET` and requests **BH only**, with a five-page limit. Check the worker and publication timestamp after enqueueing.
 3. The external runner on AVELL consumes jobs and publishes snapshots. The scraper checkout is separate from this monorepo. Inspect its own instructions and process manager before starting another worker. The heartbeat key named `mac` is a legacy identifier, not a reliable host name.
 4. [Snapshot storage](src/lib/snapshot-store.ts) follows `housing.snapshot_pointer` to `housing.snapshots`, validates the payload and caches by content hash. The pointer cache lasts 30 seconds. A read error can leave the previous snapshot visible.
@@ -70,14 +70,9 @@ curl -fsS https://housing.joaog.site/api/scrape/status
 | Versions match but a listing is missing | Compare city scope, saved filters, URL, favorites, eligibility and listing status. Check the listing ID against the published data. |
 | Only one device cannot open the site | Compare DNS resolution and HTTP response on that device and another. Check local VPN and resolver settings before changing the deployment. |
 
-## Administrator and private data
+## Shared state (no sign-in)
 
-Public browsing works without an account. Preferences, Q&A and manual scrape requests require authentication. Check `GET /api/auth/session` in the current browser session. Never paste tokens, passwords or cookies into logs or issues.
-
-- **Local development without a DB** — run `node scripts/setup-admin.mjs` in a private terminal. Choose a unique 12–500 character password. The ignored `.env.housing-account` file is created exclusively.
-- **Database setup** — after verifying the target and installed schema, run `node scripts/setup-admin.mjs --database` in a trusted terminal with `DATABASE_URL` or `POSTGRES_URL` exported. This writes to the selected database. It creates a missing account or replaces an unclaimed first-login account. It cannot reset an initialized account.
-
-Sign in as `admin` at `/login`. There is no default password. Sessions expire after 30 days. Logout revokes the current session. A password change invalidates earlier sessions across devices. The optional `HOUSING_AUTH_TOKEN` is a legacy API credential. Keep it out of browser code.
+The portal is single-owner and has no login or session layer. Filters, favorites, saved views, Q&A and the scrape panel read and write directly to the backend so anyone opening the site shares the same saved state. Same-origin checks (`requireSameOrigin`), rate limiting and Zod validation remain active on mutating routes, and `/api/scrape/cron` still requires `CRON_SECRET`.
 
 ## Code map
 
@@ -87,7 +82,7 @@ Sign in as `admin` at `/login`. There is no default password. Sessions expire af
 | Query, sort, count and score | [Properties route](src/app/api/properties/route.ts), [query](src/lib/property-query.ts), [scoring](src/lib/scoring-engine.ts), [benchmarks](src/lib/benchmark-stats.ts) |
 | Filter defaults, reset and saved state | [Parser](src/lib/property-filters.ts), [state](src/lib/filter-state.ts), [URL](src/lib/filter-url.ts), [saved views](src/lib/saved-views.ts), [controls](src/components/portal/filters/) |
 | Listing details and nearby places | [Card](src/components/portal/property-card.tsx), [Leaflet map](src/components/property-map-view.tsx), [distances](src/lib/bh-places.ts), [branch data](src/data/bh-places.json) |
-| Accounts, preferences and Q&A | [Sessions](src/lib/auth.ts), [account storage](src/lib/auth-account.ts), [preferences](src/app/api/preferences/route.ts), [Q&A](src/app/api/qa/route.ts), [stream](src/lib/qa-stream.ts) |
+| Preferences and Q&A | [Preferences](src/app/api/preferences/route.ts), [Q&A](src/app/api/qa/route.ts), [answers](src/lib/qa-answer.ts), [stream](src/lib/qa-stream.ts) |
 | Producer compatibility and job state | [Shared contract](../../packages/housing-contract/src/index.ts), [queue](src/lib/scrape-jobs.ts), [local sync](scripts/sync-local.mjs) |
 
 ## Verify changes

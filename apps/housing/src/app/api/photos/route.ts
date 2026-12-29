@@ -4,8 +4,7 @@ import {
   recordListingDeactivation,
 } from "@/lib/listing-deactivations";
 import { cleanListingText } from "@/lib/listing-normalization";
-import { enforceRateLimit, parseWith, photosQuerySchema } from "@/lib/api-guards";
-import { isAuthenticated } from "@/lib/auth";
+import { parseWith, photosQuerySchema } from "@/lib/api-guards";
 import { isValidAllowedListingUrl } from "@/lib/listing-url";
 import { getLocalScraperDir } from "@/lib/local-scraper";
 import { logger } from "@/lib/logger";
@@ -25,23 +24,33 @@ const USER_AGENT =
 export { isValidAllowedListingUrl };
 
 async function fetchHtml(targetUrl: string): Promise<string | null> {
-  if (!isValidAllowedListingUrl(targetUrl)) {
-    return null;
+  let currentUrl = targetUrl;
+  for (let hop = 0; hop <= 3; hop += 1) {
+    if (!isValidAllowedListingUrl(currentUrl)) return null;
+    const res = await fetch(currentUrl, {
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept:
+          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+      },
+      redirect: "manual",
+      signal: AbortSignal.timeout(7000),
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location) return null;
+      try {
+        currentUrl = new URL(location, currentUrl).toString();
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    if (!res.ok) return null;
+    return res.text();
   }
-  const res = await fetch(targetUrl, {
-    headers: {
-      "User-Agent": USER_AGENT,
-      Accept:
-        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
-    },
-    signal: AbortSignal.timeout(7000),
-  });
-  if (!res.ok) return null;
-  if (res.url && !isValidAllowedListingUrl(res.url)) {
-    return null;
-  }
-  return res.text();
+  return null;
 }
 
 export interface ExtractedPhoto {
@@ -499,22 +508,6 @@ export async function GET(request: Request) {
         { headers: photoListCacheHeaders(photos.length > 0) },
       );
     }
-
-    // Live resolution scrapes the portals, so it needs a session; anonymous visitors get the cache.
-    if (!(await isAuthenticated(request))) {
-      const photos = Array.isArray(cached) ? cached : [];
-      return NextResponse.json(
-        {
-          ok: photos.length > 0,
-          photos,
-          description: fullDescription,
-          source: photos.length > 0 ? "cache" : "none",
-        },
-        { headers: { "Cache-Control": "private, no-store" } },
-      );
-    }
-    const limited = enforceRateLimit(request, "photos-live", 40, 60_000);
-    if (limited) return limited;
 
     const url = (storedProp?.url ?? "").trim() || rawUrlParam;
 

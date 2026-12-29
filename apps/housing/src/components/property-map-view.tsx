@@ -1,6 +1,23 @@
 "use client";
 
 import {
+  FLOOR_RARITY_PILL,
+  HUB_BANNER_SUBTITLE,
+  MAP_STYLE_CONFIG,
+  MAP_STYLE_STORAGE_KEY,
+  buildPropertyPinIcon,
+  getPropertyPinZIndex,
+  getProviderName,
+  loadLeafletFromCdn,
+  resolveDisplayPoints,
+  type LeafletLayerGroup,
+  type LeafletMapInstance,
+  type LeafletMarker,
+  type LeafletTileLayer,
+  type MapStyleMode,
+  type ResolvedDisplayPoint,
+} from "@/components/map/map-helpers";
+import {
   getCardPhotoUrl,
   handleImgError,
 } from "@/components/property-photo-showcase";
@@ -8,12 +25,10 @@ import { bhPlaces, brands, closestPlaces } from "@/lib/bh-places";
 import { HIDDEN_BY_DEFAULT_CITIES, isCityVisible } from "@/lib/city-config";
 import {
   ALL_NUBANK_HUB_LOCATIONS,
-  computeDistanceToNubankHubKm,
   NUBANK_HUBS,
   type PropertyCoordinate,
-  resolveInstantPropertyCoordinate,
 } from "@/lib/geocoding";
-import type { CityHubCode, EvaluatedProperty, FloorRarity } from "@/types/housing";
+import type { CityHubCode, EvaluatedProperty } from "@/types/housing";
 import {
   Building2,
   Compass,
@@ -29,459 +44,12 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-export type MapStyleMode = "hybrid" | "satellite" | "roadmap";
-
-const MAP_STYLE_STORAGE_KEY = "housing_map_style_v1";
-
-const MAP_STYLE_CONFIG: Record<
-  MapStyleMode,
-  {
-    label: string;
-    shortLabel: string;
-    url: string;
-    fallbackUrl: string;
-    attribution: string;
-  }
-> = {
-  hybrid: {
-    label: "Satélite + Ruas",
-    shortLabel: "Satélite + Ruas",
-    url: "https://{s}.google.com/vt/lyrs=y&hl=pt-BR&x={x}&y={y}&z={z}",
-    fallbackUrl:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    attribution: "Imagens &copy; Google Satellite Hybrid",
-  },
-  satellite: {
-    label: "Satélite Puro",
-    shortLabel: "Satélite",
-    url: "https://{s}.google.com/vt/lyrs=s&hl=pt-BR&x={x}&y={y}&z={z}",
-    fallbackUrl:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    attribution: "Imagens &copy; Google Satellite",
-  },
-  roadmap: {
-    label: "Mapa Limpo / Ruas",
-    shortLabel: "Mapa Limpo",
-    url: "https://{s}.google.com/vt/lyrs=m&hl=pt-BR&x={x}&y={y}&z={z}",
-    fallbackUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: "Dados do mapa &copy; Google Maps",
-  },
-};
-
-const HUB_BANNER_SUBTITLE: Record<CityHubCode, string> = {
-  BH: "BH · Belvedere",
-  RJ: "RJ · Porto Maravilha",
-  SP: "SP · Pinheiros",
-  CP: "CP · Viracopos",
-  BSB: "BSB · Parque de Águas Claras",
-};
-
-interface LeafletMapInstance {
-  setView: (center: [number, number], zoom: number, opts?: unknown) => void;
-  flyTo: (
-    center: [number, number],
-    zoom: number,
-    opts?: { duration?: number },
-  ) => void;
-  fitBounds: (
-    bounds: [[number, number], [number, number]],
-    opts?: { padding?: [number, number]; maxZoom?: number; animate?: boolean },
-  ) => void;
-  getZoom: () => number;
-  remove: () => void;
-  invalidateSize: () => void;
-}
-
-interface LeafletLayerGroup {
-  clearLayers: () => void;
-  addTo: (map: LeafletMapInstance) => LeafletLayerGroup;
-}
-
-interface LeafletTileLayer {
-  addTo: (map: LeafletMapInstance) => LeafletTileLayer;
-  setUrl: (url: string) => void;
-  on: (event: string, handler: () => void) => LeafletTileLayer;
-}
-
-interface LeafletMarker {
-  addTo: (group: LeafletLayerGroup) => LeafletMarker;
-  on: (event: string, handler: () => void) => LeafletMarker;
-  bindTooltip: (html: string, opts?: Record<string, unknown>) => LeafletMarker;
-  openTooltip: () => LeafletMarker;
-  setIcon?: (icon: unknown) => LeafletMarker;
-  setZIndexOffset?: (offset: number) => LeafletMarker;
-}
-
-interface LeafletPolyline {
-  addTo: (group: LeafletLayerGroup) => LeafletPolyline;
-}
-
-interface LeafletCircle {
-  addTo: (group: LeafletLayerGroup) => LeafletCircle;
-}
-
-interface LeafletNamespace {
-  map: (
-    el: HTMLElement,
-    opts?: Record<string, unknown>,
-  ) => LeafletMapInstance;
-  tileLayer: (
-    url: string,
-    opts?: Record<string, unknown>,
-  ) => LeafletTileLayer;
-  layerGroup: () => LeafletLayerGroup;
-  divIcon: (opts: {
-    className?: string;
-    html: string;
-    iconSize?: [number, number];
-    iconAnchor?: [number, number];
-  }) => unknown;
-  marker: (
-    latlng: [number, number],
-    opts?: Record<string, unknown>,
-  ) => LeafletMarker;
-  polyline: (
-    latlngs: [number, number][],
-    opts?: Record<string, unknown>,
-  ) => LeafletPolyline;
-  circle: (
-    latlng: [number, number],
-    opts?: Record<string, unknown>,
-  ) => LeafletCircle;
-}
-
-declare global {
-  interface Window {
-    L?: LeafletNamespace;
-  }
-}
-
-let leafletLoaderPromise: Promise<LeafletNamespace | null> | null = null;
-
-function loadLeafletFromCdn(): Promise<LeafletNamespace | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
-  if (window.L) return Promise.resolve(window.L);
-  if (leafletLoaderPromise) return leafletLoaderPromise;
-
-  leafletLoaderPromise = new Promise((resolve) => {
-    if (!document.getElementById("leaflet-cdn-css")) {
-      const link = document.createElement("link");
-      link.id = "leaflet-cdn-css";
-      link.rel = "stylesheet";
-      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-      link.integrity =
-        "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H";
-      link.crossOrigin = "anonymous";
-      document.head.appendChild(link);
-    }
-
-    const existingScript = document.getElementById(
-      "leaflet-cdn-js",
-    ) as HTMLScriptElement | null;
-    if (existingScript) {
-      existingScript.addEventListener("load", () => resolve(window.L ?? null));
-      existingScript.addEventListener("error", () => resolve(null));
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.id = "leaflet-cdn-js";
-    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-    script.integrity =
-      "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH";
-    script.crossOrigin = "anonymous";
-    script.async = true;
-    script.onload = () => resolve(window.L ?? null);
-    script.onerror = () => resolve(null);
-    document.head.appendChild(script);
-  });
-
-  return leafletLoaderPromise;
-}
-
-const FLOOR_RARITY_PILL: Record<FloorRarity, string> = {
-  legendary:
-    "border-amber-500/50 bg-amber-500/15 text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200",
-  epic: "border-purple-500/50 bg-purple-500/15 text-purple-800 dark:border-purple-400/50 dark:bg-purple-500/20 dark:text-purple-200",
-  rare: "border-sky-500/50 bg-sky-500/15 text-sky-800 dark:border-sky-400/50 dark:bg-sky-500/20 dark:text-sky-200",
-  uncommon:
-    "border-zinc-400/50 bg-zinc-500/15 text-zinc-700 dark:border-zinc-500/50 dark:bg-zinc-500/20 dark:text-zinc-300",
-  common:
-    "border-rose-600/50 bg-rose-500/18 text-rose-800 dark:border-rose-400/50 dark:bg-rose-500/22 dark:text-rose-200",
-};
-
-const FLOOR_RARITY_BADGE_HEX: Record<FloorRarity, string> = {
-  legendary: "#f59e0b", // Gold for Cobertura / Último andar
-  epic: "#7c3aed", // Purple for Andar alto
-  rare: "#0284c7", // Blue for Andar médio
-  uncommon: "#475569", // Slate for Andar baixo
-  common: "#e11d48", // Rose for Térreo
-};
-
-export function formatPinPriceCompact(value: number): string {
-  const k = value / 1000;
-  return `${k.toFixed(1).replace(".", ",")}k`;
-}
-
-function getProviderName(provider: string): string {
-  switch (provider) {
-    case "quintoandar":
-      return "QuintoAndar";
-    case "vivareal":
-      return "Viva Real";
-    case "netimoveis":
-      return "Netimóveis";
-    case "imovelweb":
-      return "Imovelweb";
-    default:
-      return "Zap Imóveis";
-  }
-}
-
-export interface ResolvedDisplayPoint {
-  key: string;
-  prop: EvaluatedProperty;
-  listIndex: number;
-  rawLat: number;
-  rawLng: number;
-  coord: PropertyCoordinate;
-  distHubKm: number;
-}
-
-/**
- * Resolves display coordinates for all visible properties while preserving each
- * property's true coordinate (`rawLat`, `rawLng`) for hub distance and connector lines.
- * Only applies a deterministic micro-fan (~18-25m, 0.00018°) when 2+ properties share
- * the exact same coordinate or building address so pins never drift across streets
- * or shift when sort order changes.
- */
-export function resolveDisplayPoints(
-  properties: EvaluatedProperty[],
-  geocodedMap: Record<string, PropertyCoordinate> = {},
-): ResolvedDisplayPoint[] {
-  const rawItems: ResolvedDisplayPoint[] = properties.map((prop, idx) => {
-    const key = `${prop.provider}:${prop.id}`;
-    const baseCoord =
-      geocodedMap[key] ??
-      resolveInstantPropertyCoordinate({
-        cityCode: prop.cityCode,
-        neighborhood: prop.neighborhood,
-        street: prop.street,
-        streetNumber: prop.streetNumber,
-        id: prop.id,
-      });
-    const rawLat = baseCoord.lat;
-    const rawLng = baseCoord.lng;
-    const distHubKm = computeDistanceToNubankHubKm(
-      prop.cityCode,
-      rawLat,
-      rawLng,
-    );
-    return {
-      key,
-      prop,
-      listIndex: idx + 1,
-      rawLat,
-      rawLng,
-      coord: { ...baseCoord },
-      distHubKm,
-    };
-  });
-
-  // Group only co-located properties (Math.hypot(dLat, dLng) < 0.00015 or identical street+number within 0.00065)
-  const visited = new Set<number>();
-  for (let i = 0; i < rawItems.length; i++) {
-    if (visited.has(i)) continue;
-    const seed = rawItems[i]!;
-    const group: ResolvedDisplayPoint[] = [seed];
-    visited.add(i);
-
-    const seedStreet = seed.prop.street.trim().toLowerCase();
-    const seedNum = (seed.prop.streetNumber ?? "").trim().toLowerCase();
-    const seedNb = seed.prop.neighborhood.trim().toLowerCase();
-
-    for (let j = i + 1; j < rawItems.length; j++) {
-      if (visited.has(j)) continue;
-      const cand = rawItems[j]!;
-      if (cand.prop.cityCode !== seed.prop.cityCode) continue;
-
-      const dLat = cand.rawLat - seed.rawLat;
-      const dLng = cand.rawLng - seed.rawLng;
-      const dist = Math.hypot(dLat, dLng);
-
-      const sameExactAddress =
-        seedStreet.length > 0 &&
-        seedStreet === cand.prop.street.trim().toLowerCase() &&
-        seedNum === (cand.prop.streetNumber ?? "").trim().toLowerCase() &&
-        seedNb === cand.prop.neighborhood.trim().toLowerCase() &&
-        dist < 0.00065;
-
-      if (dist < 0.00015 || sameExactAddress) {
-        group.push(cand);
-        visited.add(j);
-      }
-    }
-
-    if (group.length <= 1) continue;
-
-    // Sort by key so micro-fan positions are 100% deterministic regardless of current list sort order
-    const sortedGroup = [...group].sort((a, b) => a.key.localeCompare(b.key));
-    const anchorLat =
-      sortedGroup.reduce((acc, it) => acc + it.rawLat, 0) / sortedGroup.length;
-    const anchorLng =
-      sortedGroup.reduce((acc, it) => acc + it.rawLng, 0) / sortedGroup.length;
-
-    for (let idx = 0; idx < sortedGroup.length; idx++) {
-      const item = sortedGroup[idx]!;
-      const ring = Math.floor(idx / 8) + 1;
-      const itemsInRing = Math.min(8, sortedGroup.length - (ring - 1) * 8);
-      const posInRing = idx - (ring - 1) * 8;
-      const angle = (2 * Math.PI * posInRing) / itemsInRing;
-      const radius = 0.00018 * ring;
-      item.coord.lat = Number(
-        (anchorLat + Math.sin(angle) * radius).toFixed(6),
-      );
-      item.coord.lng = Number(
-        (anchorLng + Math.cos(angle) * radius).toFixed(6),
-      );
-    }
-  }
-
-  return rawItems;
-}
-
-function getPropertyPinZIndex(
-  item: ResolvedDisplayPoint,
-  isActive: boolean,
-  isFav: boolean,
-): number {
-  const rankNum = item.prop.overallRank ?? item.listIndex;
-  return isActive ? 5000 : isFav ? 2000 : 1000 - rankNum;
-}
-
-function buildPropertyPinIcon(
-  L: LeafletNamespace,
-  item: ResolvedDisplayPoint,
-  isActive: boolean,
-  isFav: boolean,
-): unknown {
-  const { key, prop, listIndex } = item;
-  const rankNum = prop.overallRank ?? listIndex;
-  const priceCompact = formatPinPriceCompact(prop.totalMonthly);
-  const rarity = prop.cardTags.floorTag?.rarity ?? null;
-  const badgeColor = rarity ? FLOOR_RARITY_BADGE_HEX[rarity] : "#475569";
-
-  const pillBg = isActive ? "#1e1b4b" : "#ffffff";
-  const pillText = isActive ? "#ffffff" : "#0f172a";
-  const pillBorder = isActive
-    ? "2px solid #ffffff"
-    : "1.5px solid rgba(15,23,42,0.22)";
-  const pillShadow = isActive
-    ? "0 8px 20px rgba(0,0,0,0.6), 0 0 0 3px rgba(139,92,246,0.55)"
-    : "0 3px 10px rgba(0,0,0,0.45), 0 0 0 1.5px rgba(15,23,42,0.18)";
-  const wrapperTransform = isActive
-    ? "scale(1.18) translateY(-3px)"
-    : "scale(1)";
-
-  const iconWidth = 74;
-  const iconHeight = 32;
-
-  return L.divIcon({
-    className: "housing-prop-pill-icon",
-    iconSize: [iconWidth, iconHeight],
-    iconAnchor: [iconWidth / 2, iconHeight],
-    html: `
-      <div
-        data-prop-key="${key}"
-        style="
-          position:relative;
-          width:${iconWidth}px;
-          height:${iconHeight}px;
-          display:flex;
-          flex-direction:column;
-          align-items:center;
-          justify-content:flex-end;
-          transform:${wrapperTransform};
-          transform-origin:bottom center;
-          transition:transform 140ms cubic-bezier(0.2,0.8,0.2,1);
-          cursor:pointer;
-        "
-      >
-        <!-- Speech Bubble Pill -->
-        <div style="
-          position:relative;
-          display:inline-flex;
-          align-items:center;
-          gap:4px;
-          padding:3px 8px 3px 4px;
-          border-radius:9999px;
-          background:${pillBg};
-          color:${pillText};
-          border:${pillBorder};
-          box-shadow:${pillShadow};
-          white-space:nowrap;
-          line-height:1;
-        ">
-          <!-- Floor-Tier Tinted Mini Rank Badge -->
-          <span style="
-            display:inline-flex;
-            align-items:center;
-            justify-content:center;
-            padding:1.5px 4.5px;
-            border-radius:9999px;
-            background:${badgeColor};
-            color:#ffffff;
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-            font-size:9px;
-            font-weight:800;
-            letter-spacing:-0.02em;
-          ">#${rankNum}</span>
-
-          <!-- Compact Price Text in Dark Bold Monospace (e.g. 4,1k) -->
-          <span style="
-            font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-            font-size:11px;
-            font-weight:800;
-            letter-spacing:-0.03em;
-            color:${pillText};
-          ">${priceCompact}</span>
-
-          ${
-            isFav
-              ? `<span style="
-                  position:absolute;
-                  top:-5px;
-                  right:-5px;
-                  width:14px;
-                  height:14px;
-                  border-radius:9999px;
-                  background:#e11d48;
-                  color:#ffffff;
-                  border:1.5px solid #ffffff;
-                  display:inline-flex;
-                  align-items:center;
-                  justify-content:center;
-                  font-size:8px;
-                  box-shadow:0 2px 4px rgba(0,0,0,0.35);
-                ">♥</span>`
-              : ""
-          }
-        </div>
-
-        <!-- Crisp Downward Pointer Tail (▼) -->
-        <div style="
-          width:0;
-          height:0;
-          border-left:6px solid transparent;
-          border-right:6px solid transparent;
-          border-top:7px solid ${pillBg};
-          margin-top:-1px;
-          filter:drop-shadow(0 2px 1.5px rgba(15,23,42,0.45));
-        "></div>
-      </div>
-    `,
-  });
-}
+export {
+  formatPinPriceCompact,
+  resolveDisplayPoints,
+  type MapStyleMode,
+  type ResolvedDisplayPoint,
+} from "@/components/map/map-helpers";
 
 export interface PropertyMapViewProps {
   properties: EvaluatedProperty[];
@@ -534,6 +102,11 @@ export function PropertyMapView({
   const [isGeocoding, setIsGeocoding] = useState<boolean>(false);
   const [geocodeRetryTick, setGeocodeRetryTick] = useState<number>(0);
   const finalGeocodedKeysRef = useRef<Set<string>>(new Set());
+  const geocodeRetryCountRef = useRef<{ sig: string; count: number }>({
+    sig: "",
+    count: 0,
+  });
+  const lastAutoFramedSelectedKeyRef = useRef<string | null>(null);
   const lastFitSignatureRef = useRef<string>("");
   const propertyMarkersMapRef = useRef<
     Map<string, { marker: LeafletMarker; point: ResolvedDisplayPoint }>
@@ -576,9 +149,6 @@ export function PropertyMapView({
       } catch {
         // Ignore storage write errors
       }
-    }
-    if (tileLayerRef.current) {
-      tileLayerRef.current.setUrl(MAP_STYLE_CONFIG[nextStyle].url);
     }
   }, []);
 
@@ -638,18 +208,31 @@ export function PropertyMapView({
             (p) => !finalGeocodedKeysRef.current.has(`${p.provider}:${p.id}`),
           ).length;
           if (remainingCount > 0) {
-            const delayMs =
-              remainingCount > missing.length
-                ? 800
-                : typeof data.nextRetryDelayMs === "number" &&
-                    data.nextRetryDelayMs > 0
-                  ? data.nextRetryDelayMs
-                  : 800;
-            retryTimer = setTimeout(() => {
-              if (!cancelled) {
-                setGeocodeRetryTick((t) => t + 1);
-              }
-            }, delayMs);
+            const batchSig = missing.map((m) => m.key).join(",");
+            if (geocodeRetryCountRef.current.sig !== batchSig) {
+              geocodeRetryCountRef.current = { sig: batchSig, count: 0 };
+            }
+            const attempt = geocodeRetryCountRef.current.count + 1;
+            geocodeRetryCountRef.current.count = attempt;
+            const maxAttempts = 6;
+            if (attempt <= maxAttempts) {
+              const baseDelay =
+                remainingCount > missing.length
+                  ? 800
+                  : typeof data.nextRetryDelayMs === "number" &&
+                      data.nextRetryDelayMs > 0
+                    ? data.nextRetryDelayMs
+                    : 800;
+              const delayMs = Math.min(
+                15_000,
+                baseDelay * Math.pow(2, Math.max(0, attempt - 1)),
+              );
+              retryTimer = setTimeout(() => {
+                if (!cancelled) {
+                  setGeocodeRetryTick((t) => t + 1);
+                }
+              }, delayMs);
+            }
           }
         },
       )
@@ -876,11 +459,17 @@ export function PropertyMapView({
     }
   }, [leafletReady, selectedCity, resolvedItems, fitMapToCurrentItems]);
 
-  // Frame selected property together with its Nubank Office Hub when selected
+  // Frame selected property together with its Nubank Office Hub once per selection
   useEffect(() => {
-    if (!leafletReady || !selectedPropertyKey || !mapInstanceRef.current) return;
+    if (!selectedPropertyKey) {
+      lastAutoFramedSelectedKeyRef.current = null;
+      return;
+    }
+    if (!leafletReady || !mapInstanceRef.current) return;
+    if (lastAutoFramedSelectedKeyRef.current === selectedPropertyKey) return;
     const found = resolvedItems.find((i) => i.key === selectedPropertyKey);
     if (!found) return;
+    lastAutoFramedSelectedKeyRef.current = selectedPropertyKey;
     const hub = NUBANK_HUBS[found.prop.cityCode];
     const minLat = Math.min(found.rawLat, hub.lat) - 0.004;
     const maxLat = Math.max(found.rawLat, hub.lat) + 0.004;
@@ -1190,24 +779,15 @@ export function PropertyMapView({
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
-      {showBhPlaces && (
-        <div className="flex flex-wrap items-center gap-2 border-b px-2 py-1 text-xs">
-          {brands.map(brand => (
-            <button key={brand} type="button" aria-pressed={layers[brand]}
-              onClick={() => setLayers(old => ({ ...old, [brand]: !old[brand] }))}
-              className="rounded-full border px-3 py-1.5 aria-pressed:bg-primary aria-pressed:text-primary-foreground">
-              {brand}
-            </button>
-          ))}
-          <a className="ml-auto text-[10px] underline" href="https://www.openstreetmap.org/copyright"
-            target="_blank" rel="noreferrer">© OpenStreetMap</a>
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-1.5 border-b bg-card/95 px-2 py-1 text-xs backdrop-blur-xs z-20 overflow-x-auto whitespace-nowrap">
+      <div className="relative flex flex-wrap items-center justify-between gap-1.5 border-b bg-card/95 px-2 py-1 text-xs backdrop-blur-xs z-[1050]">
         {/* Quick City-Hub Jump Buttons */}
         <div className="flex items-center gap-1 shrink-0">
           {(["BH", "RJ", "CP", "SP", "BSB"] as const)
-            .filter((c) => !HIDDEN_BY_DEFAULT_CITIES.includes(c) || cityCounts[c] > 0 || selectedCity === c)
+            .filter((c) =>
+              selectedCity === "ALL"
+                ? !HIDDEN_BY_DEFAULT_CITIES.includes(c) || cityCounts[c] > 0
+                : c === selectedCity,
+            )
             .map((c) => {
             const count = cityCounts[c];
             const isHubActive = focusedHubCity === c;
@@ -1220,9 +800,9 @@ export function PropertyMapView({
                 title={`Voar para ${NUBANK_HUBS[c].name} (${NUBANK_HUBS[c].address})`}
                 className={`inline-flex items-center gap-0.5 rounded-md border px-1.5 py-1 sm:py-0.5 font-mono text-[10px] font-bold transition-all whitespace-nowrap ${
                   isHubActive
-                    ? "border-purple-500 bg-purple-700 text-white shadow-2xs"
+                    ? "border-primary bg-primary text-primary-foreground shadow-2xs"
                     : count > 0
-                      ? "border-border bg-background text-foreground hover:border-purple-400 hover:bg-secondary"
+                      ? "border-border bg-background text-foreground hover:border-foreground/40 hover:bg-secondary"
                       : "border-border/60 bg-background/50 text-muted-foreground hover:bg-secondary"
                 }`}
               >
@@ -1234,12 +814,50 @@ export function PropertyMapView({
             );
           })}
 
+          {showBhPlaces && (
+            <details className="relative">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md border bg-background px-2 py-1 sm:py-0.5 text-[10px] font-semibold text-foreground hover:bg-secondary whitespace-nowrap">
+                Camadas
+              </summary>
+              <div className="absolute left-0 top-full z-[1100] mt-1 flex w-44 flex-col gap-1.5 rounded-lg border bg-card p-2 text-xs shadow-xl">
+                {brands.map((brand) => {
+                  const active = layers[brand];
+                  return (
+                    <button
+                      key={brand}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setLayers((old) => ({ ...old, [brand]: !old[brand] }))
+                      }
+                      className={`flex items-center justify-between rounded-md border px-2 py-1 text-left text-[11px] font-medium transition-colors ${
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "bg-background text-foreground hover:bg-secondary"
+                      }`}
+                    >
+                      <span>{brand}</span>
+                      {active && <span aria-hidden="true">✓</span>}
+                    </button>
+                  );
+                })}
+                <a
+                  className="pt-0.5 text-[10px] text-muted-foreground underline"
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  © OpenStreetMap
+                </a>
+              </div>
+            </details>
+          )}
           <button
             type="button"
             data-testid="map-jump-all"
             onClick={() => fitMapToCurrentItems("ALL")}
             title="Enquadrar todos os imóveis visíveis"
-            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-1 sm:py-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
+            className={`${selectedCity === "ALL" ? "inline-flex" : "hidden"} items-center gap-1 rounded-md border px-1.5 py-1 sm:py-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
               focusedHubCity === "ALL"
                 ? "border-primary/50 bg-primary/10 text-primary"
                 : "bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -1251,8 +869,11 @@ export function PropertyMapView({
           </button>
 
           {isGeocoding && (
-            <span className="inline-flex items-center rounded border border-amber-500/30 bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] text-amber-700 dark:text-amber-300">
-              GPS
+            <span
+              title="Buscando coordenadas GPS em segundo plano"
+              className="inline-flex items-center rounded border border-amber-500/30 bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] text-amber-700 dark:text-amber-300"
+            >
+              GPS…
             </span>
           )}
 
@@ -1274,7 +895,7 @@ export function PropertyMapView({
         <div
           role="group"
           aria-label="Modo de visualização do mapa"
-          className="inline-flex items-center rounded-md border bg-muted/60 p-0.5 shrink-0"
+          className="inline-flex max-w-full items-center overflow-x-auto rounded-md border bg-muted/60 p-0.5 shrink-0"
         >
           {(
             [
@@ -1344,7 +965,7 @@ export function PropertyMapView({
         {/* Ultra-Compact Floating Key Pill (Top-Right) */}
         <div className="pointer-events-none absolute right-2 top-2 z-20 hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/80 px-2.5 py-0.5 text-[9.5px] font-medium text-white shadow-lg backdrop-blur-md">
           <span className="inline-flex items-center gap-1 font-bold text-amber-300">
-            <span className="inline-block h-2 w-2 rounded-full bg-purple-600 ring-1 ring-amber-300" />
+            <span className="inline-block h-2 w-2 rounded-full bg-white ring-1 ring-white/60" />
             ★ Escritório Nu (2,5 km)
           </span>
           <span className="opacity-30">|</span>
@@ -1414,8 +1035,8 @@ export function PropertyMapView({
                       {activePreviewItem.prop.overallRank ??
                         activePreviewItem.listIndex}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/40 bg-purple-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-800 dark:text-purple-200">
-                      <Navigation className="h-2.5 w-2.5 text-purple-600 dark:text-purple-300" />
+                    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground">
+                      <Navigation className="h-2.5 w-2.5 text-foreground" />
                       <span>
                         a{" "}
                         {activePreviewItem.distHubKm
@@ -1464,7 +1085,7 @@ export function PropertyMapView({
                     >
                       <Heart
                         className={`h-3 w-3 ${
-                          favoriteKeys.includes(activePreviewItem.key)
+                          favoriteSet.has(activePreviewItem.key)
                             ? "fill-rose-500 text-rose-500"
                             : "text-muted-foreground"
                         }`}
@@ -1485,13 +1106,14 @@ export function PropertyMapView({
                 </div>
 
                 {activePreviewItem.prop.cityCode === "BH" && (layers["Sam’s Club"] || layers["McDonald’s"]) && (
-                  <div className="flex flex-wrap gap-x-2 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
                     <span>Em linha reta (aprox.)</span>
                     {closestPlaces(activePreviewItem.rawLat, activePreviewItem.rawLng)
                       .filter(place => layers[place.brand]).map(place => (
-                        <button key={place.brand} type="button" className="underline"
+                        <button key={place.brand} type="button" className="inline-flex items-center gap-1 underline"
                           title={place.address} onClick={() => mapInstanceRef.current?.flyTo([place.lat, place.lng], 16)}>
-                          {place.brand} · {place.km.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km
+                          <span aria-hidden="true" className="text-muted-foreground/60">·</span>
+                          <span>{place.brand} {place.km.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km</span>
                         </button>
                       ))}
                   </div>

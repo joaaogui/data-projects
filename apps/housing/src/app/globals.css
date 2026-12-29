@@ -7,60 +7,56 @@
 }
 
 /*
- * Warm architectural stone & slate color system:
- * Surfaces use calm, low-fatigue stone/alabaster neutrals in light mode and
- * deep obsidian-slate surfaces in dark mode so property cards, semantic
- * feature tags (emerald/rose), and the 4 city hub badges remain immediately
- * scannable without chromatic overload.
+ * Soft Gray monochrome color system:
+ * Balanced cool-neutral grays in both light and dark modes — calm contrast
+ * without harsh pure black or stark white buttons.
  */
 @layer base {
   :root {
-    --background: 40 20% 97.5%;
-    --foreground: 222 28% 11%;
+    --background: 240 5% 96%;
+    --foreground: 240 5% 22%;
     --card: 0 0% 100%;
-    --card-foreground: 222 28% 11%;
+    --card-foreground: 240 5% 22%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 28% 11%;
-    --primary: 262 60% 42%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 36 14% 93.5%;
-    --secondary-foreground: 222 24% 16%;
-    --muted: 36 14% 94%;
-    --muted-foreground: 220 10% 42%;
-    --accent: 262 42% 95%;
-    --accent-foreground: 262 62% 30%;
-    --destructive: 350 72% 45%;
+    --popover-foreground: 240 5% 22%;
+    --primary: 240 4% 30%;
+    --primary-foreground: 0 0% 99%;
+    --secondary: 240 5% 91%;
+    --secondary-foreground: 240 5% 26%;
+    --muted: 240 5% 92.5%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 240 5% 90%;
+    --accent-foreground: 240 5% 22%;
+    --destructive: 350 62% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 34 12% 88.5%;
-    --input: 34 12% 88.5%;
-    --ring: 262 60% 42%;
+    --border: 240 5% 86%;
+    --input: 240 5% 86%;
+    --ring: 240 4% 40%;
     --radius: 0.5rem;
-    --data: 262 60% 42%;
-    --data-foreground: 0 0% 100%;
+    --data: 240 4% 34%;
+    --data-foreground: 0 0% 99%;
   }
 
   .dark {
-    --background: 224 18% 6.5%;
-    --foreground: 40 15% 95%;
-    --card: 224 16% 9.5%;
-    --card-foreground: 40 15% 95%;
-    --popover: 224 16% 11%;
-    --popover-foreground: 40 15% 95%;
-    --primary: 263 72% 67%;
-    --primary-foreground: 224 20% 8%;
-    --secondary: 222 14% 14.5%;
-    --secondary-foreground: 40 12% 92%;
-    --muted: 222 14% 13%;
-    --muted-foreground: 220 9% 62%;
-    --accent: 263 32% 17%;
-    --accent-foreground: 263 85% 84%;
-    --destructive: 350 65% 54%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 222 13% 18%;
-    --input: 222 13% 18%;
-    --ring: 263 72% 67%;
-    --data: 263 72% 67%;
-    --data-foreground: 224 20% 8%;
+    --background: 240 5% 11%;
+    --foreground: 240 5% 88%;
+    --card: 240 4% 14.5%;
+    --card-foreground: 240 5% 88%;
+    --popover: 240 4% 16%;
+    --popover-foreground: 240 5% 88%;
+    --primary: 240 4% 72%;
+    --primary-foreground: 240 5% 12%;
+    --secondary: 240 4% 20%;
+    --secondary-foreground: 240 5% 86%;
+    --muted: 240 4% 18%;
+    --muted-foreground: 240 4% 62%;
+    --accent: 240 4% 22%;
+    --accent-foreground: 240 5% 90%;
+    --border: 240 4% 24%;
+    --input: 240 4% 24%;
+    --ring: 240 4% 62%;
+    --data: 240 4% 72%;
+    --data-foreground: 240 5% 12%;
   }
 }
 
@@ -105,16 +101,16 @@
 }
 
 .housing-hub-tooltip.leaflet-tooltip {
-  background: rgba(15, 23, 42, 0.96) !important;
-  color: #f8fafc !important;
-  border: 1.5px solid #a855f7 !important;
+  background: rgba(24, 24, 27, 0.94) !important;
+  color: #f4f4f5 !important;
+  border: 1.5px solid hsl(var(--primary)) !important;
   border-radius: 10px !important;
   padding: 6px 10px !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
 }
 
 .housing-hub-tooltip.leaflet-tooltip-top:before {
-  border-top-color: #a855f7 !important;
+  border-top-color: hsl(var(--primary)) !important;
 }
 
 /* On phones both bottom corners hold fixed floating buttons and the map's

@@ -69,6 +69,7 @@ export function PropertyPhotoGalleryModal({
       return;
     }
     const shouldFetchMore =
+      totalPhotos > 0 &&
       Boolean(property.url) &&
       !completedPhotoFetchKeys.has(propKey) &&
       (expectedCount > galleryPhotos.length || galleryPhotos.length <= 6);
@@ -102,6 +103,7 @@ export function PropertyPhotoGalleryModal({
     property.url,
     property.photosCount,
     galleryPhotos.length,
+    totalPhotos,
     onPhotosLoaded,
   ]);
 
@@ -235,8 +237,10 @@ export function PropertyPhotoGalleryModal({
             </h3>
             <p className="truncate text-[11px] text-slate-300 sm:text-xs">
               {property.condominiumName ? `${property.condominiumName} · ` : ""}
-              {property.areaM2} m² · {property.bedrooms} quarto(s) ·{" "}
-              {property.parkingSpaces} vaga(s)
+              {property.areaM2} m² · {property.bedrooms}{" "}
+              {property.bedrooms === 1 ? "quarto" : "quartos"} ·{" "}
+              {property.parkingSpaces}{" "}
+              {property.parkingSpaces === 1 ? "vaga" : "vagas"}
             </p>
           </div>
         </div>

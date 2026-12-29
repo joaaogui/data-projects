@@ -197,7 +197,7 @@ export function buildBenchmarkStats(evaluatedProperties: EvaluatedProperty[]) {
       },
       {
         code: "BH" as const,
-        label: "BH — Funcionários / Sion / S. Efigênia / Lourdes",
+        label: "BH — Funcionários / Sion / S. Agostinho / S. Efigênia / Lourdes",
         neighborhoods: [
           "funcionários",
           "sion",
@@ -208,7 +208,7 @@ export function buildBenchmarkStats(evaluatedProperties: EvaluatedProperty[]) {
       },
       {
         code: "RJ" as const,
-        label: "RJ — Zona Sul: Flamengo / Botafogo",
+        label: "RJ — Zona Sul: Flamengo / Leme / Botafogo",
         neighborhoods: [
           "flamengo",
           "leme",
@@ -218,7 +218,7 @@ export function buildBenchmarkStats(evaluatedProperties: EvaluatedProperty[]) {
       },
       {
         code: "SP" as const,
-        label: "SP — Moema / V. Mariana / Pinheiros",
+        label: "SP — Moema / V. Mariana / Jd. Paulista / Pinheiros",
         neighborhoods: [
           "moema",
           "vila mariana",

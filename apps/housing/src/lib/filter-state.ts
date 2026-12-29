@@ -116,6 +116,7 @@ const MODERNITY_TIER_LABELS: Record<ModernityTier, string> = {
 const FURNITURE_TIER_LABELS: Record<FurnitureTier, string> = {
   UNFURNISHED: "Não mobiliado",
   FULLY_FURNISHED: "Mobiliado",
+  UNKNOWN: "Mobília não informada",
 };
 
 const PROVIDER_LABELS: Record<string, string> = {

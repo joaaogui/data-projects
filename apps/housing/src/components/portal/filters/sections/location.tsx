@@ -28,7 +28,7 @@ export function LocationSection({ ctx }: { ctx: SectionContext }) {
   const visible = showAll || query ? filtered : filtered.slice(0, COLLAPSED_NEIGHBORHOODS);
 
   return (
-    <Section title="Localização & deslocamento" activeCount={activeIn(GROUPS)}>
+    <Section title="Localização & deslocamento" activeCount={activeIn(GROUPS)} defaultOpen>
       <Field label="Tempo até o escritório">
         <Segmented<number | null>
           label="Tempo até o escritório"

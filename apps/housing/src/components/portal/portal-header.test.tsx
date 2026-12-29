@@ -40,31 +40,28 @@ function buildCtl(
 type Updater = (v: boolean) => boolean;
 
 describe("PortalHeader", () => {
-  it("renders the title, snapshot badge and action buttons", () => {
+  it("renders the title, snapshot dot and action buttons", () => {
     render(<PortalHeader ctl={buildCtl()} />);
     expect(screen.getByText("Housing")).toBeTruthy();
-    expect(screen.getByText(/BH · CP · RJ/)).toBeTruthy();
-    expect(screen.getByText(/1\.234 imóveis/)).toBeTruthy();
-    // The header Chat button was removed as a duplicate of the floating
-    // Assistente launcher (12766cf).
     expect(
       screen.queryByRole("button", { name: /Abrir assistente de imóveis/ }),
     ).toBeNull();
+    expect(screen.getByLabelText(/1\.234 imóveis/)).toBeTruthy();
     expect(screen.getByText("Tema")).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: /Voltar para joaog\.space/ }).getAttribute("href"),
+      screen.getByRole("link", { name: /Voltar para joaog\.site/ }).getAttribute("href"),
     ).toBe("https://joaog.site");
     expect(
       screen.getByRole("button", { name: /Atualizar Anúncios/ }),
     ).toBeTruthy();
   });
 
-  it("shows the recent-listings suffix in the snapshot badge", () => {
+  it("shows the recent-listings suffix in the snapshot dot tooltip", () => {
     render(
       <PortalHeader ctl={buildCtl({ recentListingsCount: 5 })} />,
     );
-    expect(screen.getByText(/\(5 novos\)/)).toBeTruthy();
-    expect(screen.getByText(/1\.234 imóveis/)).toBeTruthy();
+    const dot = screen.getByLabelText(/1\.234 imóveis/);
+    expect(dot.getAttribute("title")).toContain("(5 novos)");
   });
 
   it("omits the snapshot badge when there is no updatedAt", () => {
@@ -125,23 +122,6 @@ describe("PortalHeader", () => {
         .getByRole("button", { name: /Calibrador/ })
         .getAttribute("aria-pressed"),
     ).toBe("true");
-  });
-
-  it("refreshes the dataset and disables the button while refreshing", () => {
-    const ctl = buildCtl();
-    const { rerender } = render(<PortalHeader ctl={ctl} />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Recarregar dados do servidor/ }),
-    );
-    expect(ctl.refreshDatasetFromServer).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Recarregar")).toBeTruthy();
-
-    rerender(<PortalHeader ctl={buildCtl({ isRefreshing: true })} />);
-    const btn = screen.getByRole("button", {
-      name: /Recarregar dados do servidor/,
-    }) as HTMLButtonElement;
-    expect(btn.disabled).toBe(true);
-    expect(screen.getByText("Sincronizando...")).toBeTruthy();
   });
 
   it("shows the updating state while a scrape is running", () => {

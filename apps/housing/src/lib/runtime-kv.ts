@@ -80,13 +80,14 @@ export function createRuntimeKv<V>(namespace: RuntimeKvNamespace, ttlMs: number)
       const current = await this.all();
       const next = new Map(current);
       next.set(key, value);
-      cache = next;
-      contentSig = signatureOf(next);
       const db = getDb();
       if (!db) {
         const partial = `${tmpFile}.${process.pid}.partial`;
         await writeFile(partial, JSON.stringify(Object.fromEntries(next)), "utf8");
         await rename(partial, tmpFile);
+        cache = next;
+        loadedAt = Date.now();
+        contentSig = signatureOf(next);
         return;
       }
       await db
@@ -96,6 +97,9 @@ export function createRuntimeKv<V>(namespace: RuntimeKvNamespace, ttlMs: number)
           target: [schema.runtimeKv.namespace, schema.runtimeKv.key],
           set: { value: sql`excluded.value`, updatedAt: sql`now()` },
         });
+      cache = next;
+      loadedAt = Date.now();
+      contentSig = signatureOf(next);
     },
 
     signature() {

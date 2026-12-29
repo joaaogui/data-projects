@@ -124,7 +124,7 @@ export const FLOOR_RARITY_BADGES: Record<FloorRarity, { className: string }> = {
   },
   epic: {
     className:
-      "border-purple-500/50 bg-purple-500/15 text-purple-700 dark:border-purple-400/50 dark:bg-purple-500/20 dark:text-purple-300",
+      "border-foreground/20 bg-foreground/8 text-foreground dark:border-foreground/25 dark:bg-foreground/12 dark:text-foreground",
   },
   rare: {
     className:

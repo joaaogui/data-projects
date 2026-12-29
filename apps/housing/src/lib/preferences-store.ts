@@ -250,7 +250,10 @@ export async function saveSharedPreferences(
   const runSave = async (): Promise<
     SharedUserPreferences & { persistedToDb: boolean }
   > => {
-    const current = await loadSharedPreferences();
+    const current = await loadSharedPreferences({ forceDbRefresh: true });
+    if (getSqlClient() && !lastLoadedFromDb) {
+      throw new Error("Preferences database unavailable; refusing to save over a fallback copy.");
+    }
     const nowMs = Date.now();
     const currentMs = Date.parse(current.updatedAt || "");
     const clientMs = partial.clientUpdatedAt

@@ -74,9 +74,9 @@ describe("FacetIndex", () => {
   it("suggests relaxations with exact counts when nothing matches", () => {
     const empty: FilterState = {
       ...CLEARED_FILTERS,
-      maxTotalMonthly: 1500,
+      maxTotalMonthly: 2500,
       requiredFeatures: ["ac", "pool_gym"],
-      floorFilters: ["LEGENDARY"],
+      floorFilters: ["HIGH_OR_TOP"],
     };
     expect(exactCount(empty)).toBe(0);
     const suggestions = suggestRelaxations(properties, empty, []);

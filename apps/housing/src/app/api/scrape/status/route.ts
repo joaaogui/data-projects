@@ -10,7 +10,10 @@ export async function GET() {
     const status = await getLatestScrapeStatus();
     return NextResponse.json(status, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
-    logger.warn("api/scrape/status", "GET fallback to idle", { error: err });
-    return NextResponse.json({ jobId: "none", status: "idle", workerAvailable: false } satisfies ScrapeJobStatus);
+    logger.warn("api/scrape/status", "GET failed", { error: err });
+    return NextResponse.json(
+      { jobId: "none", status: "idle", workerAvailable: false, error: "Status temporariamente indisponível." } satisfies ScrapeJobStatus,
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

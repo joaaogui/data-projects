@@ -4,7 +4,7 @@ import {
   type PropertyCoordinate,
   resolveInstantPropertyCoordinate,
 } from "@/lib/geocoding";
-import { enforceRateLimit, geocodeSchema, parseJsonBody } from "@/lib/api-guards";
+import { geocodeSchema, parseJsonBody } from "@/lib/api-guards";
 import { logger } from "@/lib/logger";
 import { createRuntimeKv } from "@/lib/runtime-kv";
 import type { CityHubCode } from "@/types/housing";
@@ -39,8 +39,25 @@ const STATE_BY_CITY: Record<CityHubCode, string> = {
 };
 
 const NEGATIVE_RETRY_COOLDOWN_MS = 60_000;
+const MAX_TRACKED_GEOCODE_KEYS = 5_000;
 const negativeGeocodeCooldownUntil = new Map<string, number>();
 const unfoundOsmAddresses = new Set<string>();
+
+/** Keeps the in-memory negative caches bounded against arbitrary client-supplied addresses. */
+function boundGeocodeTracking(): void {
+  if (negativeGeocodeCooldownUntil.size > MAX_TRACKED_GEOCODE_KEYS) {
+    const now = Date.now();
+    for (const [key, until] of negativeGeocodeCooldownUntil) {
+      if (until <= now) negativeGeocodeCooldownUntil.delete(key);
+    }
+    while (negativeGeocodeCooldownUntil.size > MAX_TRACKED_GEOCODE_KEYS) {
+      negativeGeocodeCooldownUntil.delete(negativeGeocodeCooldownUntil.keys().next().value!);
+    }
+  }
+  while (unfoundOsmAddresses.size > MAX_TRACKED_GEOCODE_KEYS) {
+    unfoundOsmAddresses.delete(unfoundOsmAddresses.values().next().value!);
+  }
+}
 
 async function queryOsmGeocoder(
   item: GeocodeRequestItem,
@@ -123,8 +140,7 @@ async function queryOsmGeocoder(
 export async function POST(request: Request) {
   const t0 = performance.now();
   try {
-    const limited = enforceRateLimit(request, "geocode", 90, 60_000);
-    if (limited) return limited;
+    boundGeocodeTracking();
     const parsedBody = await parseJsonBody(request, geocodeSchema);
     if (!parsedBody.ok) return parsedBody.response;
     const items: GeocodeRequestItem[] = parsedBody.data.items.slice(0, 35);

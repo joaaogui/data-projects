@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip, Field, PriceRange, Section, Segmented } from "@/components/portal/filters/controls";
+import { Field, PriceRange, Section, Segmented } from "@/components/portal/filters/controls";
 import { useSectionState, type SectionContext } from "@/components/portal/filters/sections/shared";
 import { AREA_OPTIONS } from "@/lib/filter-options";
 import { useState } from "react";
@@ -18,64 +18,99 @@ export function PriceSizeSection({ ctx }: { ctx: SectionContext }) {
     !isPreset && (state.minAreaM2 !== null || state.maxAreaM2 !== null),
   );
   return (
-    <Section title="Preço & tamanho" activeCount={activeIn(GROUPS)}>
+    <Section title="Preço & tamanho" activeCount={activeIn(GROUPS)} defaultOpen>
       <PriceRange
         min={state.minTotalMonthly}
         max={state.maxTotalMonthly}
         onChange={({ min, max }) => set({ minTotalMonthly: min, maxTotalMonthly: max })}
       />
-      <Field label="Área útil">
-        <div className="flex flex-wrap gap-1.5">
-          <Chip
-            active={state.minAreaM2 === null && state.maxAreaM2 === null && !customArea}
-            onClick={() => {
-              setCustomArea(false);
-              set({ minAreaM2: null, maxAreaM2: null });
-            }}
-          >
-            Qualquer
-          </Chip>
-          {AREA_OPTIONS.map((o) => (
-            <Chip
-              key={o.id}
-              active={!customArea && o.isActive(state)}
-              count={ctx.counts?.[o.id]}
-              onClick={() => {
+      <div className="flex flex-col gap-2.5 rounded-xl border bg-background/60 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Área útil</span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+              {state.minAreaM2 === null && state.maxAreaM2 === null
+                ? "Qualquer"
+                : state.minAreaM2 !== null && state.maxAreaM2 !== null
+                  ? `${state.minAreaM2}–${state.maxAreaM2} m²`
+                  : state.minAreaM2 !== null
+                    ? `≥ ${state.minAreaM2} m²`
+                    : `≤ ${state.maxAreaM2} m²`}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCustomArea((v) => !v)}
+              className="text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {customArea ? "fechar" : "Personalizar…"}
+            </button>
+          </div>
+        </div>
+        <div className="grid grid-cols-5 gap-1 rounded-lg bg-secondary/70 p-0.5">
+          {[
+            {
+              id: "any",
+              label: "Qualquer",
+              active: state.minAreaM2 === null && state.maxAreaM2 === null && !customArea,
+              onClick: () => {
+                setCustomArea(false);
+                set({ minAreaM2: null, maxAreaM2: null });
+              },
+            },
+            ...AREA_OPTIONS.map((o) => ({
+              id: o.id,
+              label: o.label,
+              active: !customArea && o.isActive(state),
+              onClick: () => {
                 setCustomArea(false);
                 set(o.select(state));
-              }}
+              },
+            })),
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              aria-pressed={opt.active}
+              onClick={opt.onClick}
+              className={`inline-flex h-7 items-center justify-center rounded-md px-1.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                opt.active
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
             >
-              {o.label}
-            </Chip>
+              {opt.label}
+            </button>
           ))}
-          <Chip active={customArea} onClick={() => setCustomArea((v) => !v)}>
-            Personalizar…
-          </Chip>
         </div>
         {customArea && (
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <input
-              type="number"
-              inputMode="numeric"
-              placeholder="Mín m²"
-              aria-label="Área mínima (m²)"
-              value={state.minAreaM2 ?? ""}
-              onChange={(e) => set({ minAreaM2: e.target.value === "" ? null : Number(e.target.value) })}
-              className="min-h-11 w-24 rounded-md border bg-background px-2 text-right sm:min-h-8"
-            />
-            <span className="text-muted-foreground">–</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              placeholder="Máx m²"
-              aria-label="Área máxima (m²)"
-              value={state.maxAreaM2 ?? ""}
-              onChange={(e) => set({ maxAreaM2: e.target.value === "" ? null : Number(e.target.value) })}
-              className="min-h-11 w-24 rounded-md border bg-background px-2 text-right sm:min-h-8"
-            />
+          <div className="grid grid-cols-2 gap-2 pt-0.5 font-mono text-xs">
+            <label className="flex flex-col gap-1">
+              <span className="font-sans text-[10px] font-medium text-muted-foreground">Mínimo (m²)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                placeholder="45"
+                aria-label="Área mínima (m²)"
+                value={state.minAreaM2 ?? ""}
+                onChange={(e) => set({ minAreaM2: e.target.value === "" ? null : Number(e.target.value) })}
+                className="h-8 w-full rounded-lg border bg-card px-2.5 text-right focus:outline-hidden focus:ring-2 focus:ring-ring"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-sans text-[10px] font-medium text-muted-foreground">Máximo (m²)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                placeholder="Sem limite"
+                aria-label="Área máxima (m²)"
+                value={state.maxAreaM2 ?? ""}
+                onChange={(e) => set({ maxAreaM2: e.target.value === "" ? null : Number(e.target.value) })}
+                className="h-8 w-full rounded-lg border bg-card px-2.5 text-right focus:outline-hidden focus:ring-2 focus:ring-ring"
+              />
+            </label>
           </div>
         )}
-      </Field>
+      </div>
       <Field label="Quartos · Banheiros · Vagas">
         <div className="flex flex-wrap gap-2">
           <Segmented<number>

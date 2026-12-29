@@ -78,7 +78,7 @@ export function filtersFromSearch(search: string): FilterState | null {
     const value = params.get(name);
     if (value === null) continue;
     if (kind === "list") raw[key] = value === "" ? [] : value.split(",").map((v) => v.trim()).filter(Boolean);
-    else if (kind === "numList") raw[key] = value.split(",").map(Number).filter(Number.isFinite);
+    else if (kind === "numList") raw[key] = value === "" ? [] : value.split(",").map(Number).filter(Number.isFinite);
     else if (kind === "bool") raw[key] = value === "1";
     else if (kind === "num") raw[key] = value === "" ? null : Number.isFinite(Number(value)) ? Number(value) : null;
     else raw[key] = value;

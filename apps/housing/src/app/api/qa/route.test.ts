@@ -687,7 +687,11 @@ describe("GET/POST /api/qa", () => {
     });
     const deleted = await POST(postReq({ action: "delete", id: "db-1" }));
     expect(deleted.status).toBe(500);
-    await expect(deleted.json()).resolves.toEqual({ ok: false, error: "insert failed" });
+    // Internal error details stay in the server log, never in the response.
+    await expect(deleted.json()).resolves.toEqual({
+      ok: false,
+      error: "Erro ao processar pergunta sobre o imóvel.",
+    });
 
     // The failed delete must not linger in this instance's cache.
     const afterFailure = (await (await GET(new Request("http://localhost/api/qa", { headers: { "x-housing-token": QA_TEST_TOKEN } }))).json()) as {
@@ -716,23 +720,6 @@ describe("GET/POST /api/qa", () => {
     );
     expect(cached.status).toBe(304);
     expect(await cached.text()).toBe("");
-  });
-
-  it("requires auth on POST when neither a session nor a legacy token is present", async () => {
-    delete process.env.HOUSING_AUTH_TOKEN;
-    const unauthenticated = await POST(
-      new Request("http://localhost/api/qa", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "clear" }),
-      }),
-    );
-    expect(unauthenticated.status).toBe(401);
-    await expect(unauthenticated.json()).resolves.toEqual({
-      ok: false,
-      error: "Não autenticado. Entre em /login.",
-      login: "/login",
-    });
   });
 
   it("rejects an empty question with 400 and invalid JSON with 400", async () => {

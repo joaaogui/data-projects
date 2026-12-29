@@ -1,7 +1,8 @@
 "use client";
 
 import { BUILTIN_PRESETS } from "@/lib/scoring-engine";
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { useEffect } from "react";
 
 import type { PortalController } from "@/components/portal/use-portal-controller";
 
@@ -9,10 +10,20 @@ export function WeightsPanel({ ctl }: { ctl: PortalController }) {
   const {
     activePresetId,
     applyPreset,
+    setShowSlidersDrawer,
     showSlidersDrawer,
     updateWeight,
     weights,
   } = ctl;
+
+  useEffect(() => {
+    if (!showSlidersDrawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowSlidersDrawer(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showSlidersDrawer, setShowSlidersDrawer]);
   return (
     <>
       {/* Interactive Weight Calibrator Panel */}
@@ -53,6 +64,15 @@ export function WeightsPanel({ ctl }: { ctl: PortalController }) {
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowSlidersDrawer(false)}
+                aria-label="Fechar calibrador"
+                className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-secondary"
+              >
+                <X className="h-3.5 w-3.5" />
+                Fechar
               </button>
             </div>
           </div>

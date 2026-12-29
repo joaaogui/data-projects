@@ -4,10 +4,10 @@ import { getDb } from "@/db";
 import { hashContent } from "@/lib/listing-features-store";
 import { logger } from "@/lib/logger";
 import { processScoped } from "@/lib/process-cache";
-import { listingSnapshotSchema } from "@data-projects/housing-contract";
+import { listingSnapshotSchema, HOUSING_CONTRACT_VERSION } from "@data-projects/housing-contract";
 import { Pool } from "@neondatabase/serverless";
 import { sql } from "drizzle-orm";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -78,12 +78,18 @@ function loadFileSnapshot(): LoadedSnapshot {
 
   let data = EMPTY_SNAPSHOT;
   let contentHash = "empty";
+  let readFailed = false;
   if (snapshotPath) {
     try {
       const rawText = readFileSync(/*turbopackIgnore: true*/ snapshotPath, "utf8");
-      data = JSON.parse(rawText) as SnapshotData;
+      const parsed = JSON.parse(rawText) as SnapshotData;
+      if (!parsed || !Array.isArray(parsed.properties) || !parsed.updatedAt) {
+        throw new Error("snapshot file missing properties or updatedAt");
+      }
+      data = parsed;
       contentHash = hashContent(rawText);
     } catch (err) {
+      readFailed = true;
       logger.warn("snapshot-store", "failed reading snapshot file", { snapshotPath, error: err });
     }
   }
@@ -94,12 +100,24 @@ function loadFileSnapshot(): LoadedSnapshot {
       const rawText = readFileSync(/*turbopackIgnore: true*/ galleriesPath, "utf8");
       const raw = JSON.parse(rawText) as unknown;
       if (raw && typeof raw === "object" && !Array.isArray(raw)) galleries = raw as PhotoGalleries;
-      galleriesHash = `file:${mtime(galleriesPath)}`;
+      galleriesHash = `file:${galleriesPath}:${mtime(galleriesPath)}`;
     } catch (err) {
+      readFailed = true;
       logger.warn("snapshot-store", "failed reading galleries file", { galleriesPath, error: err });
     }
   }
-  state.file = { data, contentHash, source: "file", galleries, galleriesHash, mtimeKey };
+  const loaded: LoadedSnapshot & { mtimeKey: string } = {
+    data,
+    contentHash,
+    source: "file",
+    galleries,
+    galleriesHash,
+    mtimeKey,
+  };
+  if (readFailed) {
+    return state.file ?? loaded;
+  }
+  state.file = loaded;
   return state.file;
 }
 
@@ -126,21 +144,34 @@ async function cachedSnapshotBlobs(
   const payloadPath = blobCachePath(contentHash, "payload");
   const galleriesPath = blobCachePath(contentHash, "galleries");
   if (existsSync(/*turbopackIgnore: true*/ payloadPath)) {
-    return {
-      payload: readFileSync(/*turbopackIgnore: true*/ payloadPath),
-      galleries: existsSync(/*turbopackIgnore: true*/ galleriesPath)
-        ? readFileSync(/*turbopackIgnore: true*/ galleriesPath)
-        : null,
-    };
+    try {
+      const payload = readFileSync(/*turbopackIgnore: true*/ payloadPath);
+      gunzipSync(payload);
+      return {
+        payload,
+        galleries: existsSync(/*turbopackIgnore: true*/ galleriesPath)
+          ? readFileSync(/*turbopackIgnore: true*/ galleriesPath)
+          : null,
+      };
+    } catch {
+      try {
+        unlinkSync(/*turbopackIgnore: true*/ payloadPath);
+      } catch {
+        // Ignore cleanup failure
+      }
+    }
   }
   const blobs = await fetchSnapshotBlobs(id);
   try {
+    const pid = process.pid;
     if (blobs.galleries) {
-      await writeFile(`${galleriesPath}.partial`, blobs.galleries);
-      await rename(`${galleriesPath}.partial`, galleriesPath);
+      const gPart = `${galleriesPath}.${pid}.partial`;
+      await writeFile(gPart, blobs.galleries);
+      await rename(gPart, galleriesPath);
     }
-    await writeFile(`${payloadPath}.partial`, blobs.payload);
-    await rename(`${payloadPath}.partial`, payloadPath);
+    const pPart = `${payloadPath}.${pid}.partial`;
+    await writeFile(pPart, blobs.payload);
+    await rename(pPart, payloadPath);
   } catch (err) {
     logger.warn("snapshot-store", "local snapshot cache write failed", { error: err });
   }
@@ -190,6 +221,14 @@ async function loadNeonSnapshot(): Promise<LoadedSnapshot | null> {
     const issue = check.error.issues[0];
     throw new Error(`active snapshot ${row.id} violates the contract at ${issue?.path.join(".")}: ${issue?.message}`);
   }
+  if (
+    check.data.contractVersion !== undefined &&
+    check.data.contractVersion !== HOUSING_CONTRACT_VERSION
+  ) {
+    throw new Error(
+      `active snapshot ${row.id} uses unsupported contractVersion ${check.data.contractVersion} (expected ${HOUSING_CONTRACT_VERSION})`,
+    );
+  }
   const galleries = blobs.galleries
     ? (JSON.parse(gunzipSync(blobs.galleries).toString("utf8")) as PhotoGalleries)
     : {};
@@ -215,7 +254,9 @@ async function loadNeonSnapshot(): Promise<LoadedSnapshot | null> {
  */
 export async function loadActiveSnapshot(): Promise<LoadedSnapshot> {
   if (process.env.HOUSING_SNAPSHOT_SOURCE === "file") return loadFileSnapshot();
-  if (state.neon && Date.now() - state.pointerCheckedAt < POINTER_TTL_MS) return state.neon;
+  if (Date.now() - state.pointerCheckedAt < POINTER_TTL_MS && (state.neon || state.file)) {
+    return state.neon ?? state.file!;
+  }
   state.loading ??= loadNeonSnapshot()
     .then((neon) => neon ?? loadFileSnapshot())
     .catch((err) => {

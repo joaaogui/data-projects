@@ -122,8 +122,8 @@ describe("FilterBar — row 1 (city, search, sort, view, copy)", () => {
   it("changes sort and view mode", () => {
     const ctl = buildCtl();
     render(<FilterBar ctl={ctl} />);
-    // Desktop and mobile rows both render the controls; CSS picks one per breakpoint.
-    fireEvent.change(screen.getAllByLabelText("Ordenar imóveis")[0]!, { target: { value: "price_asc" } });
+    fireEvent.click(screen.getAllByLabelText("Ordenar imóveis")[0]!);
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Menor preço total" }));
     expect(ctl.setSortBy).toHaveBeenCalledWith("price_asc");
 
     const view = screen.getAllByRole("group", { name: "Visualização" })[0]!;

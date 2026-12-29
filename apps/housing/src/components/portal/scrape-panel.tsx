@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Square,
 } from "lucide-react";
+import { useEffect } from "react";
 
 import type { PortalController } from "@/components/portal/use-portal-controller";
 
@@ -34,9 +35,33 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
     toggleScrapeCity,
     weights,
   } = ctl;
-  const selectedNeighborhoods = browsingNeighborhoods.filter((key) =>
-    scrapeCities.some(city => key.startsWith(city + ":")) ||
-    (!key.includes(":") && ctl.selectedCities?.length === 1 && ctl.selectedCities[0] === scrapeCities[0] && scrapeCities.length === 1),
+
+  useEffect(() => {
+    if (!showScrapeDrawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowScrapeDrawer(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showScrapeDrawer, setShowScrapeDrawer]);
+
+  const selectedNeighborhoods = Array.from(
+    new Set(
+      browsingNeighborhoods.flatMap((key) => {
+        const colonIdx = key.indexOf(":");
+        if (colonIdx > 0) {
+          const city = key.slice(0, colonIdx);
+          const name = key.slice(colonIdx + 1).trim();
+          return scrapeCities.some((c) => c === city) && name ? [name] : [];
+        }
+        return ctl.selectedCities?.length === 1 &&
+          ctl.selectedCities[0] === scrapeCities[0] &&
+          scrapeCities.length === 1 &&
+          key.trim()
+          ? [key.trim()]
+          : [];
+      }),
+    ),
   );
   return (
     <>
@@ -170,7 +195,10 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
                     let topActiveKeys: string[] = [];
                     try {
                       const data = await postPropertyQuery({
-                        filters: queryFilters,
+                        filters: {
+                          ...queryFilters,
+                          selectedCities: scrapeCities,
+                        },
                         weights,
                         favorites: queryFavorites,
                         mode: "activeKeys",

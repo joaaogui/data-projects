@@ -903,7 +903,11 @@ export function formatTopPropertiesForAiPrompt(
       ...p.cardTags.redTags,
     ];
     const furnitureLabel =
-      p.furnitureTier === "FULLY_FURNISHED" ? "Mobiliado" : "Sem mobília";
+      p.furnitureTier === "FULLY_FURNISHED"
+        ? "Mobiliado"
+        : p.furnitureTier === "UNKNOWN"
+          ? "Mobília não informada"
+          : "Sem mobília";
 
     const rawDesc = (p.description ?? p.generatedDescription ?? "").trim();
     const cleanDesc =
@@ -1097,10 +1101,10 @@ export function parseExplorerFiltersObject(
   if (Array.isArray(parsed.selectedFurnitureTiers)) {
     const validTiers = parsed.selectedFurnitureTiers.filter(
       (t): t is FurnitureTier =>
-        t === "UNFURNISHED" || t === "FULLY_FURNISHED",
+        t === "UNFURNISHED" || t === "FULLY_FURNISHED" || t === "UNKNOWN",
     );
     const uniqueTiers = [...new Set(validTiers)];
-    selectedFurnitureTiers = uniqueTiers.length >= 2 ? [] : uniqueTiers;
+    selectedFurnitureTiers = uniqueTiers.length >= 3 ? [] : uniqueTiers;
   } else if (validLegacyFurnishedFilter !== "ALL") {
     selectedFurnitureTiers = deriveFurnitureTiersFromLegacyFilter(
       validLegacyFurnishedFilter,
@@ -1124,25 +1128,39 @@ export function parseExplorerFiltersObject(
     floorFilter: floorFilters.length > 0 ? floorFilters[0]! : "ALL",
     floorFilters,
     minTotalMonthly:
-      typeof parsed.minTotalMonthly === "number" ? parsed.minTotalMonthly : null,
+      typeof parsed.minTotalMonthly === "number" &&
+      Number.isFinite(parsed.minTotalMonthly)
+        ? parsed.minTotalMonthly
+        : null,
     maxTotalMonthly:
       "maxTotalMonthly" in parsed
-        ? typeof parsed.maxTotalMonthly === "number"
+        ? typeof parsed.maxTotalMonthly === "number" &&
+          Number.isFinite(parsed.maxTotalMonthly)
           ? parsed.maxTotalMonthly
           : null
         : 5000,
     maxCommuteMinutes:
-      typeof parsed.maxCommuteMinutes === "number"
+      typeof parsed.maxCommuteMinutes === "number" &&
+      Number.isFinite(parsed.maxCommuteMinutes)
         ? parsed.maxCommuteMinutes
         : null,
-    minScore: typeof parsed.minScore === "number" ? parsed.minScore : null,
+    minScore:
+      typeof parsed.minScore === "number" && Number.isFinite(parsed.minScore)
+        ? parsed.minScore
+        : null,
     sortBy:
       typeof parsed.sortBy === "string" &&
       SORT_BY_OPTIONS.some((o) => o.value === parsed.sortBy)
         ? (parsed.sortBy as SortByOption)
         : "score_desc",
-    minAreaM2: typeof parsed.minAreaM2 === "number" ? parsed.minAreaM2 : null,
-    maxAreaM2: typeof parsed.maxAreaM2 === "number" ? parsed.maxAreaM2 : null,
+    minAreaM2:
+      typeof parsed.minAreaM2 === "number" && Number.isFinite(parsed.minAreaM2)
+        ? parsed.minAreaM2
+        : null,
+    maxAreaM2:
+      typeof parsed.maxAreaM2 === "number" && Number.isFinite(parsed.maxAreaM2)
+        ? parsed.maxAreaM2
+        : null,
     minListingAgeDays:
       typeof parsed.minListingAgeDays === "number" &&
       Number.isFinite(parsed.minListingAgeDays)
@@ -1161,10 +1179,19 @@ export function parseExplorerFiltersObject(
     selectedBathrooms,
     selectedParking,
     minBedrooms:
-      typeof parsed.minBedrooms === "number" ? parsed.minBedrooms : null,
+      typeof parsed.minBedrooms === "number" &&
+      Number.isFinite(parsed.minBedrooms)
+        ? parsed.minBedrooms
+        : null,
     minBathrooms:
-      typeof parsed.minBathrooms === "number" ? parsed.minBathrooms : null,
-    minParking: typeof parsed.minParking === "number" ? parsed.minParking : null,
+      typeof parsed.minBathrooms === "number" &&
+      Number.isFinite(parsed.minBathrooms)
+        ? parsed.minBathrooms
+        : null,
+    minParking:
+      typeof parsed.minParking === "number" && Number.isFinite(parsed.minParking)
+        ? parsed.minParking
+        : null,
     modernityTiers: Array.isArray(parsed.modernityTiers)
       ? parsed.modernityTiers.filter(
           (t): t is ModernityTier =>
@@ -1175,7 +1202,8 @@ export function parseExplorerFiltersObject(
         )
       : [],
     minModernityScore:
-      typeof parsed.minModernityScore === "number"
+      typeof parsed.minModernityScore === "number" &&
+      Number.isFinite(parsed.minModernityScore)
         ? parsed.minModernityScore
         : null,
     furnishedFilter,

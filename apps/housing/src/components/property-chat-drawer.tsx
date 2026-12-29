@@ -208,7 +208,7 @@ function CollapsibleAnswer({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 hover:underline dark:text-purple-300"
+          className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-foreground underline-offset-2 hover:underline"
         >
           <ChevronDown className={`h-3 w-3 transition-transform ${expanded ? "rotate-180" : ""}`} />
           {expanded ? "Mostrar menos" : "Mostrar resposta completa"}
@@ -224,7 +224,7 @@ function AssistantAvatar({ detailed }: Readonly<{ detailed: boolean }>) {
       className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
         detailed
           ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-          : "border-purple-500/30 bg-purple-500/15 text-purple-700 dark:text-purple-300"
+          : "border-border bg-secondary text-foreground"
       }`}
     >
       {detailed ? <Sparkles className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
@@ -239,9 +239,9 @@ function TypingBubble({ label }: Readonly<{ label: string }>) {
       <div className="rounded-2xl rounded-tl-sm border bg-card px-3.5 py-2.5 shadow-2xs">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="flex gap-1" aria-hidden="true">
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-purple-500 [animation-delay:-0.3s]" />
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-purple-500 [animation-delay:-0.15s]" />
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-purple-500" />
+            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/60 [animation-delay:-0.3s]" />
+            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/60 [animation-delay:-0.15s]" />
+            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-foreground/60" />
           </span>
           <span>{label}</span>
         </div>
@@ -285,7 +285,7 @@ function MessageGroup({
     <div
       ref={(el) => registerRef(item.id, el)}
       className={`group/msg space-y-2 rounded-xl transition-colors duration-500 ${
-        highlighted ? "-mx-2 bg-purple-500/8 p-2 ring-2 ring-purple-500/60" : ""
+        highlighted ? "-mx-2 bg-secondary/70 p-2 ring-2 ring-ring/40" : ""
       }`}
     >
       <div className="flex justify-end">
@@ -294,7 +294,7 @@ function MessageGroup({
             <button
               type="button"
               onClick={() => onSelectThread(item.propertyKey)}
-              className="ml-auto flex max-w-full items-center gap-1 truncate rounded-full border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground hover:border-purple-500/50 hover:text-foreground"
+              className="ml-auto flex max-w-full items-center gap-1 truncate rounded-full border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground hover:border-foreground/40 hover:text-foreground"
               title="Abrir a conversa deste imóvel"
             >
               <MapPin className="h-2.5 w-2.5 shrink-0" />
@@ -303,7 +303,7 @@ function MessageGroup({
               </span>
             </button>
           )}
-          <div className="rounded-2xl rounded-tr-sm bg-purple-600 px-3.5 py-2 text-white shadow-xs">
+          <div className="rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2 text-primary-foreground shadow-xs">
             <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
               {item.question}
             </p>
@@ -340,7 +340,7 @@ function MessageGroup({
                 className={`inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide ${
                   isDetailed
                     ? "text-emerald-700 dark:text-emerald-300"
-                    : "text-purple-700 dark:text-purple-300"
+                    : "text-foreground"
                 }`}
               >
                 {sourceLabel}
@@ -676,7 +676,7 @@ export function PropertyChatDrawer({
         type="button"
         onClick={() => onOpenChange(!open)}
         aria-label={`Abrir assistente de imóveis${totalUnread > 0 ? ` (${totalUnread} novas respostas)` : ""}`}
-        className={`fixed right-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-30 inline-flex items-center gap-2 rounded-full bg-purple-600 p-3.5 text-xs font-bold text-white shadow-2xl transition-all duration-200 hover:bg-purple-700 sm:right-5 sm:px-4 sm:py-3 ${
+        className={`fixed right-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-30 inline-flex items-center gap-1.5 rounded-full bg-primary p-3 text-xs font-bold text-primary-foreground shadow-xl transition-all duration-200 hover:opacity-90 sm:right-4 sm:px-3.5 sm:py-2 ${
           open ? "pointer-events-none translate-y-2 opacity-0" : "hover:scale-105"
         }`}
       >
@@ -713,7 +713,7 @@ export function PropertyChatDrawer({
       >
         {/* Header */}
         <div className="flex shrink-0 items-center gap-2 border-b px-3 pt-[max(env(safe-area-inset-top),0.625rem)] pb-2.5 sm:px-4">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-purple-600 text-white shadow-xs">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
             <Sparkles className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -780,7 +780,7 @@ export function PropertyChatDrawer({
             aria-pressed={activeThreadKey === null}
             className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
               activeThreadKey === null
-                ? "border-purple-600 bg-purple-600 text-white"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "bg-background text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -797,7 +797,7 @@ export function PropertyChatDrawer({
               aria-pressed={activeThreadKey === GENERAL_THREAD_KEY}
               className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                 activeThreadKey === GENERAL_THREAD_KEY
-                  ? "border-purple-600 bg-purple-600 text-white"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "bg-background text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -815,7 +815,7 @@ export function PropertyChatDrawer({
                 title={thread.label}
                 className={`inline-flex max-w-[180px] shrink-0 items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-[11px] font-semibold transition-colors ${
                   active
-                    ? "border-purple-600 bg-purple-600 text-white"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : "bg-background text-muted-foreground hover:text-foreground"
                 } ${thread.thumbnailUrl ? "" : "pl-2.5"}`}
               >
@@ -860,7 +860,7 @@ export function PropertyChatDrawer({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 {pinnedProperty?.overallRank != null && (
-                  <span className="rounded bg-purple-600 px-1.5 font-mono text-[10px] font-extrabold text-white">
+                  <span className="rounded bg-primary px-1.5 font-mono text-[10px] font-extrabold text-primary-foreground">
                     #{pinnedProperty.overallRank}
                   </span>
                 )}
@@ -882,7 +882,7 @@ export function PropertyChatDrawer({
                       {formatCurrency(pinnedProperty.totalMonthly)}
                     </span>
                     {` · ${pinnedProperty.areaM2} m² · `}
-                    <span className="font-mono font-semibold text-purple-700 dark:text-purple-300">
+                    <span className="font-mono font-semibold text-foreground">
                       {pinnedProperty.finalScore.toFixed(1)} pts
                     </span>
                   </>
@@ -925,7 +925,7 @@ export function PropertyChatDrawer({
           >
             {visibleItems.length === 0 && !showOptimisticTyping ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-500/12 text-purple-600 dark:text-purple-400">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-foreground">
                   <MessageSquare className="h-6 w-6" />
                 </div>
                 <div className="max-w-xs space-y-1">
@@ -1027,13 +1027,13 @@ export function PropertyChatDrawer({
                   ? `Pergunte sobre ${contextTitle}…`
                   : "Pergunte sobre os imóveis da tela…"
               }
-              className="max-h-[140px] min-h-[40px] flex-1 resize-none rounded-xl border bg-background px-3 py-2.5 text-[13px] leading-snug focus:ring-2 focus:ring-purple-500 focus:outline-hidden sm:text-xs"
+              className="max-h-[140px] min-h-[40px] flex-1 resize-none rounded-xl border bg-background px-3 py-2.5 text-[13px] leading-snug focus:ring-2 focus:ring-ring focus:outline-hidden sm:text-xs"
             />
             <button
               type="submit"
               disabled={!draft.trim() || isSubmitting}
               aria-label="Enviar mensagem"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-600 text-white shadow-xs transition-colors hover:bg-purple-700 disabled:opacity-40"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

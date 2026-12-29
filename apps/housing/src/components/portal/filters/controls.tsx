@@ -3,8 +3,8 @@
 import { ChevronDown } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-/** Sheet controls are ≥ 44 px tall on touch screens; the bar keeps a compact 32 px. */
-const TOUCH = "min-h-11 sm:min-h-8";
+/** Sheet controls stay touch-friendly on mobile and sleek/compact on desktop. */
+const TOUCH = "min-h-9 sm:min-h-7.5";
 
 export function formatCount(n: number | undefined): string | null {
   if (n === undefined) return null;
@@ -37,11 +37,11 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       title={title}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors ${
-        size === "bar" ? "h-9 sm:h-8" : TOUCH
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+        size === "bar" ? "h-8 rounded-full px-3" : TOUCH
       } ${
         active
-          ? "border-primary/40 bg-accent text-accent-foreground"
+          ? "border-primary bg-primary text-primary-foreground"
           : "bg-card text-foreground hover:bg-secondary"
       } ${className}`}
     >
@@ -166,17 +166,12 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <details name="housing-filter-category" open={defaultOpen}
-      className="group/category border-b last:border-b-0"
-      onToggle={(event) => {
-        if (event.currentTarget.open) {
-          event.currentTarget.querySelector("summary")?.scrollIntoView?.({ block: "nearest" });
-        }
-      }}>
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 text-sm font-semibold hover:text-primary">
+    <details open={defaultOpen}
+      className="group/category border-b last:border-b-0">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 text-sm font-semibold hover:text-foreground">
         <span className="flex-1">{title}</span>
         {activeCount > 0 ? (
-          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{activeCount}</span>
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-foreground">{activeCount}</span>
         ) : (
           <span className="hidden text-xs font-normal text-muted-foreground sm:inline group-open/category:invisible">{summary}</span>
         )}
@@ -191,7 +186,7 @@ const SLIDER_MIN = 1500;
 const SLIDER_MAX = 8000;
 const SLIDER_STEP = 100;
 
-/** Single "up to" slider for the monthly total, with ideal/cap marks; exact min/max behind "editar". */
+/** Sleek monthly total range: clean preset pills, refined slider, and optional exact min/max inputs. */
 export function PriceRange({
   min,
   max,
@@ -206,91 +201,130 @@ export function PriceRange({
   cap?: number;
 }) {
   const [editing, setEditing] = useState(min !== null);
-  const pct = (v: number) => ((v - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
   const shown = max ?? SLIDER_MAX;
+  const fillPct = Math.max(0, Math.min(100, ((shown - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100));
   const brl = (n: number) => n.toLocaleString("pt-BR");
+  const valueLabel =
+    max === null && min === null
+      ? "Qualquer"
+      : min !== null && max !== null
+        ? `R$ ${brl(min)} – R$ ${brl(max)}`
+        : max !== null
+          ? `Até R$ ${brl(max)}`
+          : `A partir de R$ ${brl(min!)}`;
+
+  const presets = [
+    { label: "Qualquer", aria: "Qualquer valor", value: null as number | null },
+    { label: `Ideal · ${brl(ideal)}`, aria: `ideal: até R$ ${brl(ideal)}`, value: ideal },
+    { label: `Teto · ${brl(cap)}`, aria: `teto: até R$ ${brl(cap)}`, value: cap },
+    { label: "≤ 6.000", aria: "Até R$ 6.000", value: 6000 },
+  ];
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-muted-foreground">
-        <span>
-          Valor total mensal (aluguel + cond. + IPTU) —{" "}
-          <b className="font-mono text-primary">
-            {max === null && min === null
-              ? "qualquer"
-              : min !== null && max !== null
-                ? `R$ ${brl(min)}–${brl(max)}`
-                : max !== null
-                  ? `até R$ ${brl(max)}`
-                  : `≥ R$ ${brl(min!)}`}
-          </b>
+    <div className="flex flex-col gap-2.5 rounded-xl border bg-background/60 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          Pacote mensal
         </span>
-        <button
-          type="button"
-          onClick={() => setEditing((v) => !v)}
-          className="min-h-11 shrink-0 px-1 text-primary underline underline-offset-2 sm:min-h-0"
-        >
-          {editing ? "fechar" : "editar"}
-        </button>
-      </div>
-      <div className="relative h-16 sm:h-9">
-        <input
-          type="range"
-          min={SLIDER_MIN}
-          max={SLIDER_MAX}
-          step={SLIDER_STEP}
-          aria-label="Valor total mensal máximo"
-          value={shown}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            onChange({ min, max: v >= SLIDER_MAX ? null : v });
-          }}
-          className="absolute inset-x-0 top-1 h-6 w-full accent-primary"
-        />
-        {/* Close marks: "ideal" hangs left of its tick and "teto" right of its own, so they never touch. */}
-        {[
-          { v: ideal, label: "ideal", side: "left" as const },
-          { v: cap, label: "teto", side: "right" as const },
-        ].map((mark) => (
+        <div className="flex items-center gap-2">
+          <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+            {valueLabel}
+          </span>
           <button
-            key={mark.label}
             type="button"
-            onClick={() => onChange({ min, max: mark.v })}
-            aria-label={`${mark.label}: até R$ ${brl(mark.v)}`}
-            title={`Até R$ ${brl(mark.v)}`}
-            className={`absolute top-5 flex h-11 items-start pt-1 text-[10px] font-semibold text-amber-700 hover:underline sm:top-6 sm:h-auto sm:pt-0 dark:text-amber-300 ${
-              mark.side === "left" ? "-translate-x-full justify-end pr-1.5" : "justify-start pl-1.5"
-            }`}
-            style={{ left: `${pct(mark.v)}%` }}
+            onClick={() => setEditing((v) => !v)}
+            className="text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            {mark.label}
+            {editing ? "fechar" : "editar"}
           </button>
-        ))}
+        </div>
       </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {presets.map((preset) => {
+          const active = min === null && max === preset.value;
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              aria-label={preset.aria}
+              aria-pressed={active}
+              onClick={() => onChange({ min: null, max: preset.value })}
+              className={`inline-flex h-7 items-center rounded-md border px-2 text-[11px] font-medium transition-colors ${
+                active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="space-y-1 pt-0.5">
+        <div className="relative flex h-5 items-center">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${fillPct}%` }}
+            />
+          </div>
+          <input
+            type="range"
+            min={SLIDER_MIN}
+            max={SLIDER_MAX}
+            step={SLIDER_STEP}
+            aria-label="Valor total mensal máximo"
+            value={shown}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              onChange({ min, max: v >= SLIDER_MAX ? null : v });
+            }}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 rounded-full border-2 border-primary bg-card shadow-xs transition-all"
+            style={{ left: `${fillPct}%` }}
+          />
+        </div>
+        <div className="flex justify-between font-mono text-[10px] text-muted-foreground">
+          <span>R$ {brl(SLIDER_MIN)}</span>
+          <span>R$ {brl(SLIDER_MAX)}+</span>
+        </div>
+      </div>
+
       {editing && (
-        <div className="flex items-center gap-2 font-mono text-xs">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={100}
-            placeholder="Mín"
-            aria-label="Valor mensal mínimo"
-            value={min ?? ""}
-            onChange={(e) => onChange({ min: e.target.value === "" ? null : Number(e.target.value), max })}
-            className={`w-24 rounded-md border bg-background px-2 text-right ${TOUCH}`}
-          />
-          <span className="text-muted-foreground">–</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={100}
-            placeholder="Máx"
-            aria-label="Valor mensal máximo"
-            value={max ?? ""}
-            onChange={(e) => onChange({ min, max: e.target.value === "" ? null : Number(e.target.value) })}
-            className={`w-24 rounded-md border bg-background px-2 text-right ${TOUCH}`}
-          />
+        <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-xs">
+          <label className="flex flex-col gap-1">
+            <span className="font-sans text-[10px] font-medium text-muted-foreground">Mínimo (R$)</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={100}
+              placeholder="0"
+              aria-label="Valor mensal mínimo"
+              value={min ?? ""}
+              onChange={(e) => onChange({ min: e.target.value === "" ? null : Number(e.target.value), max })}
+              className="h-8 w-full rounded-lg border bg-card px-2.5 text-right focus:outline-hidden focus:ring-2 focus:ring-ring"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-sans text-[10px] font-medium text-muted-foreground">Máximo (R$)</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={100}
+              placeholder="Sem limite"
+              aria-label="Valor mensal máximo"
+              value={max ?? ""}
+              onChange={(e) => onChange({ min, max: e.target.value === "" ? null : Number(e.target.value) })}
+              className="h-8 w-full rounded-lg border bg-card px-2.5 text-right focus:outline-hidden focus:ring-2 focus:ring-ring"
+            />
+          </label>
         </div>
       )}
     </div>

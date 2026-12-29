@@ -1,5 +1,4 @@
-import { parseJsonBody, preferencesSaveSchema } from "@/lib/api-guards";
-import { requireAuth } from "@/lib/auth";
+import { parseJsonBody, preferencesSaveSchema, requireSameOrigin } from "@/lib/api-guards";
 import { logger } from "@/lib/logger";
 import {
   loadSharedPreferences,
@@ -33,8 +32,6 @@ function preferencesEtag(updatedAt: string): string {
 }
 
 export async function GET(request: Request) {
-  const denied = await requireAuth(request);
-  if (denied) return denied;
   const t0 = performance.now();
   try {
     const preferences = await loadSharedPreferences();
@@ -76,10 +73,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error:
-          err instanceof Error
-            ? err.message
-            : "Erro ao carregar preferências compartilhadas.",
+        error: "Erro ao carregar preferências compartilhadas.",
       },
       { status: 500 },
     );
@@ -89,8 +83,8 @@ export async function GET(request: Request) {
 async function handleSave(request: Request) {
   const t0 = performance.now();
   const method = request.method || "POST";
-  const unauthorized = await requireAuth(request);
-  if (unauthorized) return unauthorized;
+  const crossSite = requireSameOrigin(request);
+  if (crossSite) return crossSite;
   try {
     const parsedBody = await parseJsonBody(request, preferencesSaveSchema);
     if (!parsedBody.ok) return parsedBody.response;
@@ -138,10 +132,7 @@ async function handleSave(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error:
-          err instanceof Error
-            ? err.message
-            : "Erro ao salvar preferências compartilhadas.",
+        error: "Erro ao salvar preferências compartilhadas.",
       },
       { status: 500 },
     );

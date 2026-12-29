@@ -155,10 +155,10 @@ export const PINNED_OPTIONS: FilterOption[] = [
 ];
 
 export const AREA_OPTIONS = [
-  areaOption("45-72", "45–72 m²", 45, 72),
-  areaOption("45", "≥ 45 m²", 45, null),
-  areaOption("60", "≥ 60 m²", 60, null),
-  areaOption("75", "≥ 75 m²", 75, null),
+  areaOption("50", "≥ 50 m²", 50, null),
+  areaOption("65", "≥ 65 m²", 65, null),
+  areaOption("80", "≥ 80 m²", 80, null),
+  areaOption("100", "≥ 100 m²", 100, null),
 ];
 
 export const COMMUTE_OPTIONS = [15, 20, 25, 30, 40].map((m) => commuteOption(m, `≤ ${m}`));
@@ -181,6 +181,7 @@ export const APARTMENT_FEATURES = [
 export const FURNITURE_OPTIONS = [
   furnitureOption(["UNFURNISHED"], "unfurnished", "Não mobiliado"),
   furnitureOption(["FULLY_FURNISHED"], "furnished", "Mobiliado"),
+  furnitureOption(["UNKNOWN"], "unknown", "Não informado"),
 ];
 
 export const BUILDING_FEATURES = [

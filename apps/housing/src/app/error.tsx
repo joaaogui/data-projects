@@ -25,8 +25,8 @@ export default function HousingError({
         Ocorreu um erro inesperado ao renderizar o portal
       </h2>
       <p className="mb-6 text-sm text-slate-300">
-        {error?.message
-          ? `Detalhe técnico: ${error.message}`
+        {error?.digest
+          ? `Referência do erro: ${error.digest}`
           : "Um dado inválido ou falha temporária interrompeu a visualização."}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">

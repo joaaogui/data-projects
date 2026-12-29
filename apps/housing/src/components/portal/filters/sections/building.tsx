@@ -20,7 +20,7 @@ const GROUPS = [
 export function BuildingSection({ ctx }: { ctx: SectionContext }) {
   const { state, set, activeIn, option } = useSectionState(ctx.store);
   return (
-    <Section title="Prédio & vaga" activeCount={activeIn(GROUPS)}>
+    <Section title="Prédio & vaga" activeCount={activeIn(GROUPS)} defaultOpen>
       <div className="flex flex-wrap gap-1.5">
         {BUILDING_FEATURES.map((o) => (
           <Chip key={o.id} {...option(o)} count={ctx.counts?.[o.id]}>
