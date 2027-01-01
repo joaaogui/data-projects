@@ -4866,11 +4866,13 @@ export function scorePrecomputedListings(
           10,
       ) / 10;
 
-    // Eligibility checks: retain on area < minAreaM2, budget > budgetHardCap, commute > 50 min, no parking, no elevator, trapped parking.
+    // Eligibility checks: retain non-BH listings, area < minAreaM2, budget > budgetHardCap, commute > 50 min, no parking, no elevator, trapped parking.
+    const failsCityScope = prop.cityCode !== "BH";
     const failsArea = !Number.isFinite(area) || area < weights.minAreaM2;
     const failsParking = weights.requireParking && prop.parkingSpaces < 1;
     const failsBudget = total > weights.budgetHardCap;
     const eligible =
+      !failsCityScope &&
       !failsArea &&
       !failsParking &&
       !failsBudget &&
@@ -4881,6 +4883,9 @@ export function scorePrecomputedListings(
     let exclusionReason: string | null = null;
     if (!eligible) {
       const exclusions: string[] = [];
+      if (failsCityScope) {
+        exclusions.push("Fora de Belo Horizonte (eliminado)");
+      }
       if (failsArea) {
         exclusions.push(
           `Área ${area} m² abaixo do mínimo de ${weights.minAreaM2} m² (eliminado)`,

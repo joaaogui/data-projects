@@ -159,6 +159,7 @@ describe("Portal Filters & Feature Matching", () => {
 
     const onlyRj = filterAndSortProperties(evaluated, {
       ...DEFAULT_EXPLORER_FILTERS,
+      showIneligible: true,
       onlyTop20Neighborhoods: false,
       selectedNeighborhoods: ["RJ:Botafogo"],
     });
@@ -166,6 +167,7 @@ describe("Portal Filters & Feature Matching", () => {
 
     const onlyCp = filterAndSortProperties(evaluated, {
       ...DEFAULT_EXPLORER_FILTERS,
+      showIneligible: true,
       onlyTop20Neighborhoods: false,
       selectedNeighborhoods: ["CP:Botafogo"],
     });
@@ -173,6 +175,7 @@ describe("Portal Filters & Feature Matching", () => {
 
     const plainBackwardsCompat = filterAndSortProperties(evaluated, {
       ...DEFAULT_EXPLORER_FILTERS,
+      showIneligible: true,
       onlyTop20Neighborhoods: false,
       selectedNeighborhoods: ["Botafogo"],
     });
@@ -428,7 +431,7 @@ describe("Portal Filters & Feature Matching", () => {
     expect(retained).toContain("abaixo do mínimo");
     expect(retained).not.toContain("Decomposição da Nota");
 
-    expect(ask("por que esse foi retido?", "with-ac")).toContain("Não está retido");
+    expect(ask("por que esse foi retido?", "with-ac")).toContain("Fora de Belo Horizonte");
 
     const ac = ask("tem ar-condicionado mesmo?", "with-ac");
     expect(ac).toContain("Ar-condicionado: **sim");
@@ -441,18 +444,16 @@ describe("Portal Filters & Feature Matching", () => {
     expect(furniture).not.toContain("Semi-mobiliado");
 
     const general = ask("qual o melhor bairro de Campinas pra mim?", null);
-    expect(general).toContain("Melhores bairros para o seu perfil — Campinas");
-    expect(general).toContain("Botafogo");
-    expect(general).not.toContain("(RJ)");
+    expect(general).toContain("Não há imóveis elegíveis em Campinas");
   });
 
   it("enforces hasNoSafetyProblems and the Perfeito preset (AC, HIGH_OR_TOP, <= 4500, <= 25 min, UNFURNISHED, onlySafeStreets)", () => {
     const perfectMatch = makeProperty({
       id: "perfect-1",
-      cityCode: "RJ",
-      city: "Rio de Janeiro",
-      neighborhood: "Botafogo",
-      street: "Rua Bambina",
+      cityCode: "BH",
+      city: "Belo Horizonte",
+      neighborhood: "Savassi",
+      street: "Rua Antônio de Albuquerque",
       streetNumber: "120",
       totalMonthly: 4300,
       floor: 10,
@@ -753,14 +754,18 @@ describe("Portal Filters & Feature Matching", () => {
     };
     const rjMod45Prop = makeProperty({
       id: "rj-mod-45",
-      cityCode: "RJ",
+      cityCode: "BH",
+      city: "Belo Horizonte",
+      neighborhood: "Savassi",
       totalMonthly: 3600,
       areaM2: 60,
       modernityScore: 45,
     });
     const rjMod3200Prop = makeProperty({
       id: "rj-mod-3200",
-      cityCode: "RJ",
+      cityCode: "BH",
+      city: "Belo Horizonte",
+      neighborhood: "Savassi",
       totalMonthly: 5400,
       areaM2: 60,
       modernityScore: 45,
@@ -780,6 +785,9 @@ describe("Portal Filters & Feature Matching", () => {
     // 6. SCORE-07 & SCORE-10: Cobertura boilerplate & "sem elevador de serviço"
     const boilerplateProp = makeProperty({
       id: "boiler-prop",
+      cityCode: "BH",
+      city: "Belo Horizonte",
+      neighborhood: "Savassi",
       floor: 4,
       totalFloors: 8,
       installations: ["Elevador"],
@@ -861,11 +869,17 @@ describe("Portal Filters & Feature Matching", () => {
       [
         makeProperty({
           id: "recent-3d",
+          cityCode: "BH",
+          city: "Belo Horizonte",
+          neighborhood: "Savassi",
           isNewEntry: true,
           publishedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
         }),
         makeProperty({
           id: "stale-20d",
+          cityCode: "BH",
+          city: "Belo Horizonte",
+          neighborhood: "Savassi",
           isNewEntry: true,
           publishedAt: new Date(Date.now() - 20 * 86_400_000).toISOString(),
         }),
