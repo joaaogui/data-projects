@@ -28,7 +28,7 @@ export function AdvancedSection({ ctx }: { ctx: SectionContext }) {
         />
       </Field>
       <Field
-        label={`Retidos pelas barreiras (${ctx.ineligibleActiveCount}: área, vaga, elevador, tempo > 50 min…)`}
+        label={`Retidos pelas barreiras (${ctx.ineligibleActiveCount}: área, vaga, preço > teto, elevador, tempo > 50 min…)`}
       >
         <Segmented
           label="Retidos"

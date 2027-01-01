@@ -4869,12 +4869,14 @@ export function scorePrecomputedListings(
           10,
       ) / 10;
 
-    // Eligibility checks (strictly per user retention rules: NO budget retention, NO furniture retention, NO modernity retention, NO bunker retention; retain ONLY on area < minAreaM2, commute > 50 min, no parking, no elevator, trapped parking)
+    // Eligibility checks: retain on area < minAreaM2, budget > budgetHardCap, commute > 50 min, no parking, no elevator, trapped parking.
     const failsArea = !Number.isFinite(area) || area < weights.minAreaM2;
     const failsParking = weights.requireParking && prop.parkingSpaces < 1;
+    const failsBudget = total > weights.budgetHardCap;
     const eligible =
       !failsArea &&
       !failsParking &&
+      !failsBudget &&
       !nuances.hasNoElevator &&
       !nuances.hasTrappedParking &&
       !failsCommuteBottleneck;
@@ -4889,6 +4891,11 @@ export function scorePrecomputedListings(
       }
       if (failsParking) {
         exclusions.push("Sem vaga de garagem (filtro exigir vaga ativo)");
+      }
+      if (failsBudget) {
+        exclusions.push(
+          `Preço R$ ${fmtIntPtBr(total)}/mês acima do teto máximo de R$ ${fmtIntPtBr(weights.budgetHardCap)} (eliminado)`,
+        );
       }
       if (nuances.hasNoElevator) {
         exclusions.push("Sem elevador (eliminado)");

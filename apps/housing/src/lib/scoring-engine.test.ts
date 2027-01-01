@@ -840,7 +840,8 @@ describe("Housing Dynamic Scoring Engine", () => {
     expect(byId.get("budget-tier-2")?.shortJustification).toMatch(/custo mensal consome a faixa de tolerância acima da meta ideal/i);
     expect(byId.get("budget-tier-3")?.shortJustification).toMatch(/pacote mensal acima da faixa ideal \(exige negociação\)/i);
     expect(byId.get("budget-tier-4")?.shortJustification).toMatch(/pacote mensal acima da faixa ideal \(exige negociação\)/i);
-    expect(byId.get("budget-tier-4")?.eligible).toBe(true);
+    expect(byId.get("budget-tier-4")?.eligible).toBe(false);
+    expect(byId.get("budget-tier-4")?.exclusionReason).toMatch(/acima do teto máximo/);
 
     // Verify specific negative signals: SP/CP penalties, street safety, ground floor, for-sale, megacondo, furnished, neighborhood cons
     const spGroundForSaleProp: SlimPropertyRecord = {
