@@ -20,11 +20,30 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
     activeTab,
     filteredItems,
     neighborhoodPriceMetrics,
+    neighborhoodRanking,
     setActiveTab,
     setSelectedNeighborhoods,
   } = ctl;
   const [sortBy, setSortBy] = useState<MetricSort>("avg_asc");
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+
+  const rankingByKey = useMemo(() => {
+    const map = new Map<string, { score: number; cityRank: number }>();
+    for (const n of neighborhoodRanking ?? []) {
+      const key = `${n.cityCode}:${n.neighborhood}`;
+      const lowerKey = key.toLowerCase();
+      const entry = { score: n.dynamicScore, cityRank: n.dynamicCityRank };
+      map.set(key, entry);
+      map.set(lowerKey, entry);
+    }
+    return map;
+  }, [neighborhoodRanking]);
+
+  const getRank = (key: string, cityCode: string, neighborhood: string) =>
+    rankingByKey.get(key) ??
+    rankingByKey.get(`${cityCode}:${neighborhood}`) ??
+    rankingByKey.get(`${cityCode}:${neighborhood}`.toLowerCase()) ??
+    null;
 
   const metrics = useMemo(
     () =>
@@ -178,7 +197,20 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-foreground">{row.neighborhood}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="font-semibold text-foreground">{row.neighborhood}</p>
+                        {(() => {
+                          const rank = getRank(row.key, row.cityCode, row.neighborhood);
+                          return rank ? (
+                            <span
+                              title={`Nota no ranking: ${rank.score.toFixed(1)} (#${rank.cityRank} ${row.cityCode})`}
+                              className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-foreground"
+                            >
+                              {rank.score.toFixed(1)}
+                            </span>
+                          ) : null;
+                        })()}
+                      </div>
                       <p className="text-[11px] text-muted-foreground">
                         {row.cityCode} · {row.count}{" "}
                         {row.count === 1 ? "anúncio" : "anúncios"}
@@ -245,10 +277,23 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                   isSelected ? "bg-secondary/70" : "hover:bg-secondary/40"
                 }`}
               >
-                <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-48">
-                  <span className="truncate text-xs font-semibold text-foreground">
-                    {row.neighborhood}
-                  </span>
+                <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-56">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-xs font-semibold text-foreground">
+                      {row.neighborhood}
+                    </span>
+                    {(() => {
+                      const rank = getRank(row.key, row.cityCode, row.neighborhood);
+                      return rank ? (
+                        <span
+                          title={`Nota no ranking: ${rank.score.toFixed(1)} (#${rank.cityRank} ${row.cityCode})`}
+                          className="shrink-0 rounded border bg-background px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-muted-foreground"
+                        >
+                          {rank.score.toFixed(1)}
+                        </span>
+                      ) : null;
+                    })()}
+                  </div>
                   <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                     {row.count}
                   </span>

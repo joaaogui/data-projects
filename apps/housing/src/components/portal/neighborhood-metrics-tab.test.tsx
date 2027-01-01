@@ -86,6 +86,31 @@ describe("NeighborhoodMetricsTab", () => {
     expect(screen.getByText("Savassi")).toBeTruthy();
   });
 
+  it("shows each neighborhood ranking score next to its name", () => {
+    render(
+      <NeighborhoodMetricsTab
+        ctl={buildCtl({
+          neighborhoodRanking: [
+            {
+              cityCode: "BH",
+              neighborhood: "Lourdes",
+              dynamicScore: 8.74,
+              dynamicCityRank: 1,
+            },
+            {
+              cityCode: "BH",
+              neighborhood: "Buritis",
+              dynamicScore: 6.2,
+              dynamicCityRank: 9,
+            },
+          ] as unknown as PortalController["neighborhoodRanking"],
+        })}
+      />,
+    );
+    expect(screen.getByText("8.7")).toBeTruthy();
+    expect(screen.getByText("6.2")).toBeTruthy();
+  });
+
   it("lets users click neighborhoods to compare side by side and jump to listings", () => {
     const ctl = buildCtl();
     render(<NeighborhoodMetricsTab ctl={ctl} />);

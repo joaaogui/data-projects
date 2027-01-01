@@ -4777,24 +4777,21 @@ export function scorePrecomputedListings(
       Math.round(nuances.rawNuancePoints * (weights.nuancesMultiplier ?? 1.0) * 10) / 10;
 
     const total = prop.totalMonthly;
+    const areaForPrice = prop.areaM2;
     let rawBudgetPts = 0;
-    const comfortFloor = Math.max(1500, weights.budgetIdeal - 500);
-    const midToleranceCap = Math.min(weights.budgetHardCap, weights.budgetMax + 500);
-    if (total > 0 && total <= comfortFloor) {
-      rawBudgetPts = 11;
-    } else if (total > 0 && total <= weights.budgetIdeal) {
-      rawBudgetPts = 10;
-    } else if (total > 0 && total <= weights.budgetMax) {
-      rawBudgetPts = 8;
-    } else if (total <= 0) {
-      rawBudgetPts = 0;
-    } else if (total <= midToleranceCap) {
-      rawBudgetPts = 0;
-    } else if (total <= weights.budgetHardCap) {
-      rawBudgetPts = -8;
-    } else {
-      rawBudgetPts = -16;
+    if (total > 0 && areaForPrice > 0) {
+      const pricePerM2 = total / areaForPrice;
+      if (pricePerM2 <= 60) {
+        rawBudgetPts = 12;
+      } else if (pricePerM2 <= 85) {
+        rawBudgetPts = ((85 - pricePerM2) / 25) * 12;
+      } else if (pricePerM2 <= 115) {
+        rawBudgetPts = -((pricePerM2 - 85) / 30) * 12;
+      } else {
+        rawBudgetPts = -12;
+      }
     }
+    const comfortFloor = Math.max(1500, weights.budgetIdeal - 500);
     const budgetPoints =
       Math.round(rawBudgetPts * weights.budgetWeight * 10) / 10;
 

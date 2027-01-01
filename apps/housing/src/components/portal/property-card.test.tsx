@@ -273,6 +273,18 @@ describe("PropertyCard — collapsed card", () => {
     ).toBe("https://example.com/imovel/1");
   });
 
+  it("includes the listing time in the published-date tooltip when a timestamp is present", () => {
+    render(
+      <PropertyCard
+        {...buildProps({
+          prop: makeProperty({ publishedAt: "2026-08-31T17:45:00Z" }),
+        })}
+      />,
+    );
+    const pubEl = screen.getByTestId("property-published-date");
+    expect(pubEl.getAttribute("title")).toBe("Publicado em 31/08/2026 às 14:45");
+  });
+
   it("keeps the justification out of every collapsed view mode", () => {
     for (const viewMode of ["list", "split", "map"] as const) {
       const { container, unmount } = render(<PropertyCard {...buildProps({ viewMode })} />);
@@ -618,7 +630,7 @@ describe("PropertyCard — enriched badges & tooltips", () => {
     expect(title).toContain("Bairro: +62.40");
     expect(title).toContain("Modernidade: +14.50");
     expect(title).toContain("Nuances: +3.50");
-    expect(title).toContain("Orçamento: -2.00");
+    expect(title).toContain("Custo/m²: -2.00");
     expect(title).toContain("Mobília: +15.00");
     expect(title).toContain("Planta: +4.00");
     expect(title).toContain("Garagem: +5.00");

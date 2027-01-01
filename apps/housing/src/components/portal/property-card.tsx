@@ -181,7 +181,7 @@ export const PropertyCard = memo(function PropertyCard({
         formatted: formatSignedPillar(prop.breakdown.nuancesPoints),
       },
       {
-        label: "Orçamento",
+        label: "Custo/m²",
         value: prop.breakdown.budgetPoints,
         formatted: formatSignedPillar(prop.breakdown.budgetPoints),
       },
@@ -420,12 +420,30 @@ export const PropertyCard = memo(function PropertyCard({
                       ? `Publicado há ${ageDays} dias`
                       : prop.listingAgeLabel ?? (formattedPub ? `Publicado ${formattedPub}` : null);
               if (!label) return null;
+              const hasTime = Boolean(
+                rawPub &&
+                  /[T ]\d{2}:\d{2}/.test(rawPub) &&
+                  !/[T ]00:00(:00(\.\d+)?)?(Z|[+-]00:00)?$/i.test(rawPub),
+              );
+              const formattedTime =
+                hasTime && pubDate && Number.isFinite(pubDate.getTime())
+                  ? pubDate.toLocaleTimeString("pt-BR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "America/Sao_Paulo",
+                    })
+                  : null;
+              const tooltipTitle = formattedPub
+                ? formattedTime
+                  ? `Publicado em ${formattedPub} às ${formattedTime}`
+                  : `Publicado em ${formattedPub}`
+                : undefined;
               return (
                 <>
                   <span aria-hidden="true">·</span>
                   <span
                     data-testid="property-published-date"
-                    title={formattedPub ? `Publicado em ${formattedPub}` : undefined}
+                    title={tooltipTitle}
                     className="cursor-help tabular-nums"
                   >
                     {label}

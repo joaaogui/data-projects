@@ -754,13 +754,15 @@ describe("Portal Filters & Feature Matching", () => {
     const rjMod45Prop = makeProperty({
       id: "rj-mod-45",
       cityCode: "RJ",
-      totalMonthly: 2600,
+      totalMonthly: 3600,
+      areaM2: 60,
       modernityScore: 45,
     });
     const rjMod3200Prop = makeProperty({
       id: "rj-mod-3200",
       cityCode: "RJ",
-      totalMonthly: 3000,
+      totalMonthly: 5400,
+      areaM2: 60,
       modernityScore: 45,
     });
     const [eval2600, eval3000] = computeDynamicProperties(
@@ -769,6 +771,8 @@ describe("Portal Filters & Feature Matching", () => {
       lowBudgetWeights,
     );
     expect(eval2600!.eligible).toBe(true);
+    expect(eval2600!.breakdown.budgetPoints).toBe(12);
+    expect(eval3000!.breakdown.budgetPoints).toBeLessThan(0);
     expect(eval2600!.breakdown.budgetPoints).toBeGreaterThan(
       eval3000!.breakdown.budgetPoints,
     );
