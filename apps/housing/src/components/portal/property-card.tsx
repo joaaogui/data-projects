@@ -3,6 +3,7 @@
 import { memo, type Dispatch, type SetStateAction } from "react";
 
 import { isAwaitingDetailedAnswer, toPlainPreview } from "@/lib/chat-text";
+import { formatWeekday9amCommute } from "@/lib/commute-format";
 import {
   getThumbPhotoUrl,
   handleImgError,
@@ -392,16 +393,28 @@ export const PropertyCard = memo(function PropertyCard({
               {prop.parkingSpaces} {prop.parkingSpaces === 1 ? "vaga" : "vagas"}
               {prop.furnitureTier === "FULLY_FURNISHED" ? " · Mobiliado" : ""}
             </span>
-            {(prop.commuteLabel ||
-              (prop.commuteMinutes !== undefined &&
-                prop.commuteMinutes !== null)) && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>
-                  {prop.commuteLabel ?? `${prop.commuteMinutes} min`} do Nu
-                </span>
-              </>
-            )}
+            {(() => {
+              const displayCommute = formatWeekday9amCommute(
+                prop.commuteLabel,
+                prop.commuteMinutes,
+              );
+              if (!displayCommute) return null;
+              return (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    title={
+                      prop.commuteLabel
+                        ? `Estimativa média em dia útil às 9h (faixa livre–pico: ${prop.commuteLabel})`
+                        : "Estimativa média em dia útil às 9h"
+                    }
+                    className="tabular-nums"
+                  >
+                    {displayCommute} do Nu
+                  </span>
+                </>
+              );
+            })()}
             <span aria-hidden="true">·</span>
             <span
               data-testid="modernity-tier-badge"
