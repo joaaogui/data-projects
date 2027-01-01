@@ -145,7 +145,7 @@ export function usePortalController({
   }, [weights, queryWeights]);
   const [activePresetId, setActivePresetId] = useState<string>(initialPresetId);
   const [activeTab, setActiveTab] = useState<
-    "properties" | "neighborhoods"
+    "properties" | "neighborhoods" | "metrics"
   >("properties");
   const [selectedCities, setSelectedCities] = useFilterField(
     filterStore,

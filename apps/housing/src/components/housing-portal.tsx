@@ -4,6 +4,7 @@ import { FilterStoreContext } from "@/components/portal/filter-store";
 import { BenchmarkBanner } from "@/components/portal/benchmark-banner";
 import { CityToolbar } from "@/components/portal/city-toolbar";
 import { FilterBar } from "@/components/portal/filters/bar";
+import { NeighborhoodMetricsTab } from "@/components/portal/neighborhood-metrics-tab";
 import { NeighborhoodsTab } from "@/components/portal/neighborhoods-tab";
 import { PortalHeader } from "@/components/portal/portal-header";
 import { ResultsView } from "@/components/portal/results-view";
@@ -77,6 +78,7 @@ export function HousingPortal(props: HousingPortalProps) {
           </section>
         )}
         <NeighborhoodsTab ctl={ctl} />
+        <NeighborhoodMetricsTab ctl={ctl} />
         {galleryState && (
           <PropertyPhotoGalleryModal
             property={galleryState.property}
