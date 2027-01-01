@@ -161,7 +161,7 @@ describe("PropertyPhotoGalleryModal", () => {
     expect(screen.getAllByText("Sala").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("88.5 pts")).toBeTruthy();
     expect(screen.getByText(/Pacote R\$ 3\.100\/mês/)).toBeTruthy();
-    expect(screen.getByText("#7")).toBeTruthy();
+    expect(screen.getByText("#1")).toBeTruthy();
     // Main image + 3 thumbnails
     expect(screen.getAllByRole("img").length).toBeGreaterThanOrEqual(4);
     expect(screen.getByRole("link", { name: /QuintoAndar/ }).getAttribute("href")).toBe(
@@ -334,7 +334,7 @@ describe("PropertyPhotoGalleryModal", () => {
     expect(screen.getByText("Desativado")).toBeTruthy();
     expect(screen.getByText("Foto 1 de 1")).toBeTruthy();
     expect(screen.getByRole("link", { name: /VivaReal/ })).toBeTruthy();
-    expect(screen.getByText("#—")).toBeTruthy();
+    expect(screen.getByText("#1")).toBeTruthy();
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(screen.getByText("Foto 1 de 1")).toBeTruthy();
   });

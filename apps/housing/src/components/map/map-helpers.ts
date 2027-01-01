@@ -333,7 +333,7 @@ export function getPropertyPinZIndex(
   isActive: boolean,
   isFav: boolean,
 ): number {
-  const rankNum = item.prop.overallRank ?? item.listIndex;
+  const rankNum = item.prop.cityRank ?? item.prop.overallRank ?? item.listIndex;
   return isActive ? 5000 : isFav ? 2000 : 1000 - rankNum;
 }
 
@@ -344,7 +344,7 @@ export function buildPropertyPinIcon(
   isFav: boolean,
 ): unknown {
   const { key, prop, listIndex } = item;
-  const rankNum = prop.overallRank ?? listIndex;
+  const rankNum = prop.cityRank ?? prop.overallRank ?? listIndex;
   const priceCompact = formatPinPriceCompact(prop.totalMonthly);
   const rarity = prop.cardTags.floorTag?.rarity ?? null;
   const badgeColor = rarity ? FLOOR_RARITY_BADGE_HEX[rarity] : "#475569";

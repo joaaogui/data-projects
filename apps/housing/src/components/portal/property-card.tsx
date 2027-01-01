@@ -90,7 +90,7 @@ export const PropertyCard = memo(function PropertyCard({
         className="flex cursor-pointer items-center justify-between rounded-xl border bg-card/60 px-4 py-3 text-xs text-muted-foreground transition-colors hover:border-primary/40"
       >
         <span className="truncate font-semibold text-foreground">
-          #{prop.overallRank ?? "—"} · {prop.neighborhood} ({prop.cityCode})
+          #{prop.cityRank ?? prop.overallRank ?? "—"} · {prop.neighborhood}
         </span>
         <span className="shrink-0 font-mono font-bold text-primary">
           {prop.finalScore.toFixed(1)} pts · R${" "}
@@ -125,7 +125,7 @@ export const PropertyCard = memo(function PropertyCard({
     MODERNITY_TIER_BADGES.STANDARD!;
   const providerStyle = getProviderStyle(prop.provider);
 
-  const rankTooltip = `Ranking Geral (todas as praças): #${prop.overallRank ?? "—"} · Ranking em ${prop.city}: #${prop.cityRank ?? "—"} · Ranking em ${prop.neighborhood}: #${prop.neighborhoodRank ?? "—"} (Nota do bairro: ${prop.neighborhoodDynamicScore.toFixed(2)}/10)`;
+  const rankTooltip = `Ranking em ${prop.city}: #${prop.cityRank ?? "—"} · Ranking em ${prop.neighborhood}: #${prop.neighborhoodRank ?? "—"} (Nota do bairro: ${prop.neighborhoodDynamicScore.toFixed(2)}/10)`;
 
   const modernityTooltipParts: string[] = [
     `${tierBadge.label} (${prop.modernityScore}/100)`,

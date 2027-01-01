@@ -224,7 +224,7 @@ describe("PropertyCard — off-viewport placeholder", () => {
     const { container } = render(<PropertyCard {...props} />);
 
     expect(screen.queryByTestId("photo-showcase")).toBeNull();
-    expect(container.textContent).toContain("#1 · Funcionários (BH)");
+    expect(container.textContent).toContain("#1 · Funcionários");
     expect(container.textContent).not.toContain("Rua de Teste, 100");
     expect(container.textContent).toContain("88.5 pts");
     expect(container.textContent).toContain("3.100");
@@ -236,10 +236,10 @@ describe("PropertyCard — off-viewport placeholder", () => {
   it("shows a dash rank placeholder when ranks are missing", () => {
     const props = buildProps({
       isNearViewport: false,
-      prop: makeProperty({ overallRank: null, streetNumber: null }),
+      prop: makeProperty({ cityRank: null, overallRank: null, streetNumber: null }),
     });
     const { container } = render(<PropertyCard {...props} />);
-    expect(container.textContent).toContain("#— · Funcionários (BH)");
+    expect(container.textContent).toContain("#— · Funcionários");
     expect(container.textContent).not.toContain("Rua de Teste");
   });
 });
@@ -699,7 +699,7 @@ describe("PropertyCard — enriched badges & tooltips", () => {
 
     const rankBadge = screen.getByTestId("property-rank-badge");
     expect(rankBadge.getAttribute("title")).toBe(
-      "Ranking Geral (todas as praças): #4 · Ranking em Belo Horizonte: #2 · Ranking em Funcionários: #1 (Nota do bairro: 9.61/10)",
+      "Ranking em Belo Horizonte: #2 · Ranking em Funcionários: #1 (Nota do bairro: 9.61/10)",
     );
   });
 

@@ -433,7 +433,7 @@ export function PropertyCardPhotoShowcase({
   const rankOverlay = (
     <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 flex flex-wrap items-center gap-1.5">
       <span className="rounded-md bg-slate-950/85 px-2 py-0.5 font-mono text-xs font-bold text-white shadow-sm backdrop-blur-xs">
-        #{property.overallRank ?? "—"}
+        #{property.cityRank ?? property.overallRank ?? "—"}
       </span>
       {property.isActive === false ? (
         <span className="rounded-md bg-rose-600/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm backdrop-blur-xs">

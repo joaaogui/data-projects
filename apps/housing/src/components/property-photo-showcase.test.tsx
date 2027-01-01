@@ -401,7 +401,7 @@ describe("PropertyCardPhotoShowcase", () => {
       />,
     );
     expect(screen.getByText("Sem fotos disponíveis")).toBeTruthy();
-    expect(screen.getByText("#7")).toBeTruthy();
+    expect(screen.getByText("#1")).toBeTruthy();
   });
 
   it("fetches photos on mount when empty and then renders them", async () => {

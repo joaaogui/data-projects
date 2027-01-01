@@ -218,7 +218,7 @@ export function PropertyPhotoGalleryModal({
       <div className="mx-auto flex w-full max-w-[96vw] flex-wrap items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-slate-900/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md sm:gap-2 sm:px-3">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
           <span className="shrink-0 rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white sm:px-2 sm:text-xs">
-            #{property.overallRank ?? "—"}
+            #{property.cityRank ?? property.overallRank ?? "—"}
           </span>
           <span
             className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-bold sm:px-2 sm:text-xs ${cityBadge.className}`}
