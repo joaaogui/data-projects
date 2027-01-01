@@ -333,8 +333,8 @@ describe("filterAndSortProperties — filter combinations", () => {
 
   it("handles favorites, eligibility overrides, new entries, mega-condo, for-sale, safety, features and search", () => {
     const fav = ep("fav", { isActive: false });
-    expect(ids(filterAndSortProperties([fav, ep("x")], filters({ onlyFavorites: true, favoriteKeys: ["quintoandar:fav"] })))).toEqual(["fav"]);
-    expect(ids(filterAndSortProperties([fav], filters({ onlyFavorites: true, favoriteKeys: ["fav"] })))).toEqual(["fav"]);
+    expect(ids(filterAndSortProperties([fav, ep("x")], filters({ onlyFavorites: true, favoriteKeys: ["quintoandar:fav"] })))).toEqual([]);
+    expect(ids(filterAndSortProperties([fav], filters({ onlyFavorites: true, favoriteKeys: ["fav"] })))).toEqual([]);
     expect(ids(filterAndSortProperties([ep("x")], filters({ onlyFavorites: true }), ["quintoandar:x"]))).toEqual(["x"]);
 
     const ineligible = ep("inel", { eligible: false, exclusionReason: "Sem vaga" });

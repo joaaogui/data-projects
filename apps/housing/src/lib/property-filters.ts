@@ -577,13 +577,13 @@ export function buildFilterConstraints(
     if (!isCityVisible(p.cityCode, enabledHiddenCities)) return false;
     const isFav = favSet.has(`${p.provider}:${p.id}`) || favSet.has(p.id);
     const isActive = p.isActive !== false;
-    if (onlyFavorites && !isFav) return false;
-    // When onlyFavorites is on, favorited listings show even if deactivated (unless DEACTIVATED_ONLY).
+    if (onlyFavorites && (!isFav || !isActive)) return false;
     if (deactivatedFilter === "DEACTIVATED_ONLY") {
       if (isActive) return false;
-    } else if (deactivatedFilter === "ACTIVE_ONLY" && !onlyFavorites) {
+    } else if (deactivatedFilter === "ACTIVE_ONLY") {
       if (!isActive) return false;
       if (
+        !onlyFavorites &&
         (!p.samplePhotos || p.samplePhotos.length === 0) &&
         (p.photosCount ?? 0) === 0
       ) {

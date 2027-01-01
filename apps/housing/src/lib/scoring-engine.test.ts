@@ -1074,10 +1074,7 @@ describe("Housing Dynamic Scoring Engine", () => {
       },
       favKeys,
     );
-    expect(favoritesView.map((p) => p.id)).toEqual([
-      "active-fav",
-      "deactivated-fav",
-    ]);
+    expect(favoritesView.map((p) => p.id)).toEqual(["active-fav"]);
   });
 
   it("supports all 5 rental providers, R$ 6.500 ceiling eligibility, and normalized catalog neighborhood filters", () => {
