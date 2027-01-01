@@ -9,11 +9,10 @@ import type { PortalController } from "@/components/portal/use-portal-controller
 const SHORT_PRESET_LABELS: Record<string, string> = {
   perfeito: "Perfeito",
   "balanced-original": "Equilibrado",
-  "anti-velharia": "Anti-velharia",
-  "nuances-first": "Nuances",
-  "nuances-focus": "Nuances",
-  "short-commute": "Perto do Nu",
-  "budget-strict": "Econômico",
+  "anti-velharia-max": "Anti-velharia",
+  "nuances-conforto-max": "Nuances",
+  "logistica-nubank": "Perto do Nu",
+  "economia-4k": "Econômico",
 };
 
 function shortPresetLabel(id: string, fallback: string): string {

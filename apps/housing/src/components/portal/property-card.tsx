@@ -567,15 +567,19 @@ export const PropertyCard = memo(function PropertyCard({
                 </button>
               );
             })()}
-            {prop.alsoListedOn && prop.alsoListedOn.length > 0 && (
-              <span
-                data-testid="also-listed-on-badge"
-                title={`Também anunciado em: ${prop.alsoListedOn.join(", ")}`}
-                className="inline-flex items-center rounded-md border border-dashed border-muted-foreground/40 bg-muted/40 px-2 py-1 text-[11px] font-medium text-muted-foreground"
-              >
-                Também anunciado em: {prop.alsoListedOn.join(", ")}
-              </span>
-            )}
+            {prop.alsoListedOn &&
+              prop.alsoListedOn.length > 0 &&
+              !prop.cardTags.warningTags.some((t) =>
+                /tamb[eé]m anunciado em/i.test(t),
+              ) && (
+                <span
+                  data-testid="also-listed-on-badge"
+                  title={`Também anunciado em: ${prop.alsoListedOn.join(", ")}`}
+                  className="inline-flex items-center rounded-md border border-dashed border-muted-foreground/40 bg-muted/40 px-2 py-1 text-[11px] font-medium text-muted-foreground"
+                >
+                  Também anunciado em: {prop.alsoListedOn.join(", ")}
+                </span>
+              )}
           </div>
         </div>
 
