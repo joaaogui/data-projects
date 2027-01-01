@@ -60,7 +60,7 @@ export const scrapeRunSchema = z.object({
     .array(z.string().regex(/^[a-z]+:[\w.-]{1,80}$/, "chave inválida"))
     .max(5_000)
     .optional(),
-  maxPages: z.number().int().min(1).max(10).optional(),
+  maxPages: z.number().int().min(1).max(15).optional(),
 });
 
 export const geocodeSchema = z.object({
