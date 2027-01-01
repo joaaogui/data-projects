@@ -37,6 +37,14 @@ export const metadata: Metadata = {
     index: false,
     follow: false,
   },
+  appleWebApp: {
+    capable: true,
+    title: "Housing",
+    statusBarStyle: "default",
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {
@@ -44,6 +52,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1a1d" },
+  ],
 };
 
 export default function RootLayout({
@@ -70,7 +82,7 @@ export default function RootLayout({
         <Providers posthogApiKey={process.env.NEXT_PUBLIC_POSTHOG_KEY}>
           <main
             id="main-content"
-            className="mx-auto w-full max-w-[1640px] px-3 pt-4 pb-[calc(env(safe-area-inset-bottom)+5rem)] sm:px-6 sm:py-5"
+            className="mx-auto w-full max-w-[1640px] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+5rem)] sm:px-6 sm:py-5"
           >
             {children}
           </main>

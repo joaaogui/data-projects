@@ -71,10 +71,27 @@
   select,
   summary {
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  /* Prevent iOS Safari from auto-zooming when focusing inputs/selects in standalone mode. */
+  @media (max-width: 639.98px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
 
