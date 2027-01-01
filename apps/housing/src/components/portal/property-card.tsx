@@ -401,17 +401,32 @@ export const PropertyCard = memo(function PropertyCard({
                 pubDate && Number.isFinite(pubDate.getTime())
                   ? pubDate.toLocaleDateString("pt-BR")
                   : null;
-              const label = formattedPub
-                ? `Publicado ${formattedPub}`
-                : prop.listingAgeLabel ?? null;
+              const ageDays =
+                typeof prop.listingAgeDays === "number" &&
+                Number.isFinite(prop.listingAgeDays)
+                  ? Math.max(0, Math.floor(prop.listingAgeDays))
+                  : pubDate && Number.isFinite(pubDate.getTime())
+                    ? Math.max(
+                        0,
+                        Math.floor((Date.now() - pubDate.getTime()) / 86_400_000),
+                      )
+                    : null;
+              const label =
+                ageDays === 0
+                  ? "Publicado hoje"
+                  : ageDays === 1
+                    ? "Publicado há 1 dia"
+                    : ageDays !== null
+                      ? `Publicado há ${ageDays} dias`
+                      : prop.listingAgeLabel ?? (formattedPub ? `Publicado ${formattedPub}` : null);
               if (!label) return null;
               return (
                 <>
                   <span aria-hidden="true">·</span>
                   <span
                     data-testid="property-published-date"
-                    title={prop.listingAgeLabel ?? formattedPub ?? undefined}
-                    className="tabular-nums"
+                    title={formattedPub ? `Publicado em ${formattedPub}` : undefined}
+                    className="cursor-help tabular-nums"
                   >
                     {label}
                   </span>

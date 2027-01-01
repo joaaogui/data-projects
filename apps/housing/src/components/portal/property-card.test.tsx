@@ -253,7 +253,9 @@ describe("PropertyCard — collapsed card", () => {
     expect(container.textContent).toContain("15 min do Nu");
     expect(container.textContent).toContain("Funcionários");
     expect(container.textContent).not.toContain("Rua de Teste, 100");
-    expect(container.textContent).toContain("Publicado 31/08/2026");
+    const pubEl = screen.getByTestId("property-published-date");
+    expect(pubEl.textContent).toMatch(/Publicado (hoje|há \d+ dias?)/);
+    expect(pubEl.getAttribute("title")).toBe("Publicado em 31/08/2026");
     expect(container.textContent).toContain("60 m²");
     expect(container.textContent).toContain("88.5 pts");
     expect(container.textContent).toContain("R$ 3.100/mês");
