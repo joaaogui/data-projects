@@ -745,7 +745,7 @@ export function PropertyCardPhotoShowcase({
           decoding="async"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
-          {secondPhoto.room && (
+          {secondPhoto.room && secondPhoto.room.length <= 18 && !/^apartamento\b/i.test(secondPhoto.room) && (
             <span className="pointer-events-none absolute bottom-1.5 left-1.5 max-w-[90%] truncate rounded bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
               {secondPhoto.room}
             </span>
@@ -777,29 +777,17 @@ export function PropertyCardPhotoShowcase({
           decoding="async"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
-          <div
-            className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 p-1.5 text-center transition-colors ${
-              extraPhotosCount > 0
-                ? "bg-slate-950/55 group-hover:bg-slate-950/40"
-                : "bg-gradient-to-t from-black/80 via-black/25 to-transparent justify-end"
-            }`}
-          >
-            {extraPhotosCount > 0 ? (
-              <>
-                <span className="font-mono text-sm font-bold text-white drop-shadow-xs">
-                  +{extraPhotosCount} {extraPhotosCount === 1 ? "foto" : "fotos"}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-950/50 p-1 text-center transition-colors group-hover:bg-slate-950/35">
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-950/70 px-2 py-0.5 font-mono text-[11px] font-bold text-white backdrop-blur-xs">
+              {extraPhotosCount > 0 ? (
+                <>+{extraPhotosCount} fotos</>
+              ) : (
+                <>
                   <Images className="h-3 w-3" />
-                  Galeria ({totalAvailablePhotos})
-                </span>
-              </>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-md bg-slate-950/85 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-xs group-hover:bg-primary">
-                <Images className="h-3 w-3" />
-                Galeria ({totalAvailablePhotos})
-              </span>
-            )}
+                  {totalAvailablePhotos}
+                </>
+              )}
+            </span>
           </div>
         </div>
       </div>

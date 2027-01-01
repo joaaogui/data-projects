@@ -305,7 +305,7 @@ export const PropertyCard = memo(function PropertyCard({
         />
 
         {/* Main Details */}
-        <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+        <div className="flex-1 min-w-0 flex flex-col gap-2">
           {/* Row 1: Title (left) + Dominant Price (right) */}
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             <div className="min-w-0 flex-1">
@@ -548,7 +548,7 @@ export const PropertyCard = memo(function PropertyCard({
           </div>
 
           {/* Row 4: Action Row */}
-          <div className="flex flex-col gap-1.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+          <div className="mt-auto flex flex-col gap-1.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
             <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
               <button
                 type="button"
