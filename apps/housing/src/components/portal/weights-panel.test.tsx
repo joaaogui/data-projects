@@ -170,7 +170,7 @@ describe("WeightsPanel", () => {
     expect(ctl.updateWeight).toHaveBeenCalledWith("commuteLogisticsWeight", 3);
     expect(screen.queryByLabelText(/Oferta de Prédios Bons/)).toBeNull();
     expect(screen.queryByLabelText(/Poder de Compra/)).toBeNull();
-    fireEvent.change(screen.getByLabelText("Segurança & carro"), {
+    fireEvent.change(screen.getByLabelText("Segurança pública"), {
       target: { value: "2.5" },
     });
     expect(ctl.updateWeight).toHaveBeenCalledWith("safetyCarWeight", 2.5);

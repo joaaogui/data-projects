@@ -67,7 +67,7 @@ function SliderRow({
         value={clamped}
         onChange={(e) => onChange(Number(e.target.value))}
         style={{
-          background: `linear-gradient(to right, var(--foreground) 0%, var(--foreground) ${pct}%, var(--secondary) ${pct}%, var(--secondary) 100%)`,
+          background: `linear-gradient(to right, hsl(var(--foreground)) 0%, hsl(var(--foreground)) ${pct}%, hsl(var(--secondary)) ${pct}%, hsl(var(--secondary)) 100%)`,
         }}
         className="h-1.5 w-full cursor-pointer appearance-none rounded-full outline-none [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-foreground/20 [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-transform hover:[&::-webkit-slider-thumb]:scale-110 [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-foreground/20 [&::-moz-range-thumb]:bg-background [&::-moz-range-thumb]:shadow-sm"
       />
@@ -336,8 +336,8 @@ export function WeightsPanel({ ctl }: { ctl: PortalController }) {
           />
           <SliderRow
             id="weight-safety-car"
-            label="Segurança & carro"
-            title="Segurança pública e facilidade de dirigir no bairro"
+            label="Segurança pública"
+            title="Avalia segurança nas ruas e índices de criminalidade do bairro (historicamente chamado de safetyCar)."
             valueLabel={`${weights.safetyCarWeight.toFixed(1)}x`}
             value={weights.safetyCarWeight}
             min={0}
