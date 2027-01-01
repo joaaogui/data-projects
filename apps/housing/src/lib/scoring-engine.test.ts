@@ -18,7 +18,7 @@ import {
   computeDynamicProperties,
   computeListingAge,
   computeWeightedNeighborhoodScore,
-  DEFAULT_WEIGHTS,
+  DEFAULT_WEIGHTS as ENGINE_DEFAULT_WEIGHTS,
   describeFurnitureInText,
   detectArterialOrBorderBunker,
   evaluateStreetMicroEnvironment,
@@ -43,6 +43,18 @@ import {
   URBAN_BREATHING_BONUS_FROM,
   URBAN_BREATHING_BONUS_FULL_AT,
 } from "./urban-breathing";
+
+const DEFAULT_WEIGHTS = {
+  ...ENGINE_DEFAULT_WEIGHTS,
+  urbanBreathingWeight: 3.5,
+  commuteLogisticsWeight: 2.0,
+  safetyCarWeight: 3.0,
+  nuancesMultiplier: 1.0,
+  budgetIdeal: 4500,
+  budgetMax: 5000,
+  unfurnishedBonus: 15,
+  furnishedPenalty: -22,
+};
 import {
   buildBenchmarkStats,
   DEFAULT_EXPLORER_FILTERS,
@@ -3300,7 +3312,7 @@ describe("dataset sanity checks (seed-snapshot.json)", () => {
       DEFAULT_WEIGHTS.modernityMultiplier,
     );
     expect(sanitizedInvalid.urbanBreathingWeight).toBe(
-      DEFAULT_WEIGHTS.urbanBreathingWeight,
+      ENGINE_DEFAULT_WEIGHTS.urbanBreathingWeight,
     );
     expect(sanitizedInvalid.requireParking).toBe(
       DEFAULT_WEIGHTS.requireParking,

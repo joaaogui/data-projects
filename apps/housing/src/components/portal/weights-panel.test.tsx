@@ -34,9 +34,9 @@ describe("WeightsPanel", () => {
     render(<WeightsPanel ctl={ctl} />);
     expect(screen.getByText("Calibrar ranking")).toBeTruthy();
     expect(screen.getByText("6.5x")).toBeTruthy();
-    expect(screen.getAllByText(/R\$ 4\.500/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("+15 pts")).toBeTruthy();
-    expect(screen.getByText("-22 pts")).toBeTruthy();
+    expect(screen.getAllByText(/R\$ 5\.000/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("+20 pts")).toBeTruthy();
+    expect(screen.getByText("-45 pts")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Perfeito" }));
     expect(ctl.applyPreset).toHaveBeenCalledWith("perfeito");
@@ -76,9 +76,9 @@ describe("WeightsPanel", () => {
     expect(ctl.updateWeight).toHaveBeenCalledWith("nuancesMultiplier", 1.5);
 
     fireEvent.change(screen.getByLabelText("Bônus não mobiliado"), {
-      target: { value: "20" },
+      target: { value: "22" },
     });
-    expect(ctl.updateWeight).toHaveBeenCalledWith("unfurnishedBonus", 20);
+    expect(ctl.updateWeight).toHaveBeenCalledWith("unfurnishedBonus", 22);
 
     fireEvent.change(screen.getByLabelText("Penalidade mobiliado"), {
       target: { value: "-10" },
@@ -156,9 +156,9 @@ describe("WeightsPanel", () => {
     const ctl = buildCtl();
     render(<WeightsPanel ctl={ctl} />);
     fireEvent.change(screen.getByLabelText("Vida urbana"), {
-      target: { value: "2" },
+      target: { value: "1.5" },
     });
-    expect(ctl.updateWeight).toHaveBeenCalledWith("urbanBreathingWeight", 2);
+    expect(ctl.updateWeight).toHaveBeenCalledWith("urbanBreathingWeight", 1.5);
     fireEvent.change(screen.getByLabelText("Logística até o Nu"), {
       target: { value: "3" },
     });
@@ -166,9 +166,9 @@ describe("WeightsPanel", () => {
     expect(screen.queryByLabelText(/Oferta de Prédios Bons/)).toBeNull();
     expect(screen.queryByLabelText(/Poder de Compra/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Segurança pública"), {
-      target: { value: "2.5" },
+      target: { value: "1.8" },
     });
-    expect(ctl.updateWeight).toHaveBeenCalledWith("safetyCarWeight", 2.5);
+    expect(ctl.updateWeight).toHaveBeenCalledWith("safetyCarWeight", 1.8);
   });
 
   it("falls back to 1x for a missing nuancesMultiplier", () => {

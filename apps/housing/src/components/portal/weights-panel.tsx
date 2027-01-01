@@ -290,7 +290,7 @@ export function WeightsPanel({ ctl }: { ctl: PortalController }) {
             label="Penalidade mobiliado"
             valueLabel={`${weights.furnishedPenalty} pts`}
             value={weights.furnishedPenalty}
-            min={-40}
+            min={-60}
             max={0}
             step={1}
             onChange={(val) => updateWeight("furnishedPenalty", val)}
