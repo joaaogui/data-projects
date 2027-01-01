@@ -238,16 +238,6 @@ export function WeightsPanel({ ctl }: { ctl: PortalController }) {
             step={0.1}
             onChange={(val) => updateWeight("nuancesMultiplier", val)}
           />
-          <SliderRow
-            id="weight-parking-bonus-1"
-            label="Bônus 1 vaga"
-            valueLabel={`${weights.parkingBonus1 >= 0 ? "+" : ""}${weights.parkingBonus1} pts`}
-            value={weights.parkingBonus1}
-            min={0}
-            max={20}
-            step={1}
-            onChange={(val) => updateWeight("parkingBonus1", val)}
-          />
         </div>
 
         {/* Column 2: Budget & furniture */}

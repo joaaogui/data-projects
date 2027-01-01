@@ -1097,6 +1097,8 @@ export function parseExplorerFiltersObject(
       ? rawFurnishedFilter
       : "ALL";
 
+  const hasExplicitFurniture =
+    "selectedFurnitureTiers" in parsed || "furnishedFilter" in parsed;
   let selectedFurnitureTiers: FurnitureTier[] = [];
   if (Array.isArray(parsed.selectedFurnitureTiers)) {
     const validTiers = parsed.selectedFurnitureTiers.filter(
@@ -1109,6 +1111,8 @@ export function parseExplorerFiltersObject(
     selectedFurnitureTiers = deriveFurnitureTiersFromLegacyFilter(
       validLegacyFurnishedFilter,
     );
+  } else if (!hasExplicitFurniture) {
+    selectedFurnitureTiers = ["UNFURNISHED"];
   }
 
   const furnishedFilter: FurnishedFilterOption = Array.isArray(

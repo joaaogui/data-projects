@@ -30,6 +30,8 @@ export const PRESET_PRESERVED_KEYS = [
 export const CLEARED_FILTERS: FilterState = parseExplorerFiltersObject({
   selectedCities: [],
   maxTotalMonthly: null,
+  furnishedFilter: "ALL",
+  selectedFurnitureTiers: [],
 });
 
 const FILTER_KEYS = (Object.keys(CLEARED_FILTERS) as Array<keyof FilterState>).filter(

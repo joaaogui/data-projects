@@ -532,9 +532,13 @@ describe("usePortalController — initial state", () => {
       "Savassi",
     ]);
     expect(result.current.cityTop3ByCode.get("BH")?.top3Names).toContain("Funcionários");
-    // Both the BH default and the monthly price ceiling are active.
-    expect(result.current.activeAdvancedFilterCount).toBe(2);
-    expect(result.current.activeFilterPills.map((p) => p.id)).toEqual(["city-BH", "price"]);
+    // Default state: BH, monthly price ceiling (< 5000), and unfurnished.
+    expect(result.current.activeAdvancedFilterCount).toBe(3);
+    expect(result.current.activeFilterPills.map((p) => p.id)).toEqual([
+      "city-BH",
+      "price",
+      "furn-UNFURNISHED",
+    ]);
     // The cached initial page satisfies the query: no POST /api/properties on mount.
     expect(
       calls.filter((c) => c.url === "/api/properties" && c.method === "POST"),

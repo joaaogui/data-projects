@@ -75,11 +75,6 @@ describe("WeightsPanel", () => {
     });
     expect(ctl.updateWeight).toHaveBeenCalledWith("nuancesMultiplier", 1.5);
 
-    fireEvent.change(screen.getByLabelText("Bônus 1 vaga"), {
-      target: { value: "8" },
-    });
-    expect(ctl.updateWeight).toHaveBeenCalledWith("parkingBonus1", 8);
-
     fireEvent.change(screen.getByLabelText("Bônus não mobiliado"), {
       target: { value: "20" },
     });
