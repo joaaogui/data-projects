@@ -87,20 +87,33 @@ export function furnitureOption(
   id: string,
   label: string,
 ): FilterOption {
-  const same = (s: FilterState) =>
-    s.selectedFurnitureTiers.length === tiers.length &&
-    tiers.every((t) => s.selectedFurnitureTiers.includes(t));
-  const patch = (next: FilterState["selectedFurnitureTiers"]): FilterPatch => ({
-    selectedFurnitureTiers: next,
-    furnishedFilter: deriveLegacyFurnishedFilter(next),
-  });
+  const isSingle = tiers.length === 1;
+  const active = (s: FilterState) =>
+    isSingle
+      ? s.selectedFurnitureTiers.includes(tiers[0]!)
+      : s.selectedFurnitureTiers.length === tiers.length &&
+        tiers.every((t) => s.selectedFurnitureTiers.includes(t));
+  const patch = (next: FilterState["selectedFurnitureTiers"]): FilterPatch => {
+    const normalized = next.length >= 3 ? [] : next;
+    return {
+      selectedFurnitureTiers: normalized,
+      furnishedFilter: deriveLegacyFurnishedFilter(normalized),
+    };
+  };
   return {
     id: `furn:${id}`,
     group: "furniture",
     label,
-    isActive: same,
+    isActive: active,
     select: () => patch(tiers),
-    toggle: (s) => patch(same(s) ? [] : tiers),
+    toggle: (s) => {
+      if (!isSingle) return patch(active(s) ? [] : tiers);
+      const target = tiers[0]!;
+      const next = s.selectedFurnitureTiers.includes(target)
+        ? s.selectedFurnitureTiers.filter((t) => t !== target)
+        : [...s.selectedFurnitureTiers, target];
+      return patch(next);
+    },
   };
 }
 
