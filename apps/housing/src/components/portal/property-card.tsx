@@ -290,8 +290,8 @@ export const PropertyCard = memo(function PropertyCard({
               : "shadow-2xs"
       }`}
     >
-      <div className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-4 md:flex-row md:items-start">
-        {/* Prominent Photo Showcase (Bento Mosaic / Split / Cover + Lightbox Trigger) */}
+      <div className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-4 md:flex-row md:items-stretch">
+        {/* Zone 1: Photo Collage */}
         <PropertyCardPhotoShowcase
           property={propWithPhotos}
           compact={viewMode === "split"}
@@ -305,78 +305,57 @@ export const PropertyCard = memo(function PropertyCard({
           }
         />
 
-        {/* Main Details */}
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
-          {/* Row 1: Title (left) + Dominant Price (right) */}
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h3 className="text-base font-bold leading-tight tracking-tight text-foreground">
-                  {prop.neighborhood}
-                </h3>
-                {isDeactivated && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[11px] font-bold text-rose-800 dark:text-rose-200">
-                    <span>Desativado / Alugado</span>
-                    {prop.deactivatedAt && (
-                      <span className="font-mono text-[10px] font-normal opacity-90">
-                        ({new Date(prop.deactivatedAt).toLocaleDateString("pt-BR")})
-                      </span>
-                    )}
-                  </span>
-                )}
-              </div>
-              {isExpanded && (prop.street || prop.condominiumName) && (
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {prop.street}
-                  {prop.streetNumber ? `, ${prop.streetNumber}` : ""}
-                  {prop.condominiumName ? ` · ${prop.condominiumName}` : ""}
-                </p>
+        {/* Zone 2: Main Info, Signals & Secondary Actions */}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          {/* Header: Neighborhood + Rank + Condition */}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="text-base font-bold leading-tight tracking-tight text-foreground">
+                {prop.neighborhood}
+              </h3>
+              <span
+                data-testid="property-rank-badge"
+                title={rankTooltip}
+                className="cursor-help rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground"
+              >
+                #{prop.cityRank ?? "—"} {prop.cityCode}
+              </span>
+              <span
+                data-testid="modernity-tier-badge"
+                title={modernityTooltip}
+                className="inline-flex cursor-help items-center gap-1 rounded border bg-background px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`text-[8px] leading-none ${tierBadge.dotClassName}`}
+                >
+                  ●
+                </span>
+                <span>{tierBadge.shortLabel}</span>
+              </span>
+              {isDeactivated && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[11px] font-bold text-rose-800 dark:text-rose-200">
+                  <span>Desativado / Alugado</span>
+                  {prop.deactivatedAt && (
+                    <span className="font-mono text-[10px] font-normal opacity-90">
+                      ({new Date(prop.deactivatedAt).toLocaleDateString("pt-BR")})
+                    </span>
+                  )}
+                </span>
               )}
             </div>
-
-            <div className="shrink-0 sm:text-right">
-              <span
-                role="button"
-                tabIndex={0}
-                data-testid="monthly-price-badge"
-                data-card-stop-expand="true"
-                title={priceTooltipText}
-                className="group/price relative inline-flex cursor-help items-baseline font-mono text-base sm:text-lg font-bold tracking-tight text-foreground focus:outline-none"
-              >
-                <span>R$ {prop.totalMonthly.toLocaleString("pt-BR")}/mês</span>
-                <span
-                  data-testid="price-per-m2-pill"
-                  title={priceTooltipText}
-                  className="sr-only"
-                >
-                  R$ {totalPerM2}/m²
-                </span>
-                <span
-                  role="tooltip"
-                  data-testid="price-metrics-tooltip"
-                  className="pointer-events-none invisible absolute right-0 top-full z-30 mt-1.5 w-72 rounded-lg border bg-popover p-2.5 text-left font-sans text-[11px] font-normal text-popover-foreground opacity-0 shadow-lg transition-opacity group-hover/price:visible group-hover/price:opacity-100 group-focus-within/price:visible group-focus-within/price:opacity-100 group-focus/price:visible group-focus/price:opacity-100"
-                >
-                  {priceTooltipLines.map((line) => (
-                    <span
-                      key={line}
-                      className="block leading-snug text-popover-foreground"
-                    >
-                      {line}
-                    </span>
-                  ))}
-                </span>
-              </span>
-              <p className="text-[11px] text-muted-foreground tabular-nums">
-                Alug {prop.rent.toLocaleString("pt-BR")} + Cond{" "}
-                {prop.condoFee.toLocaleString("pt-BR")} + IPTU{" "}
-                {prop.iptu.toLocaleString("pt-BR")}
+            {isExpanded && (prop.street || prop.condominiumName) && (
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {prop.street}
+                {prop.streetNumber ? `, ${prop.streetNumber}` : ""}
+                {prop.condominiumName ? ` · ${prop.condominiumName}` : ""}
               </p>
-            </div>
+            )}
           </div>
 
-          {/* Row 2: One calm metadata line (no box soup) */}
+          {/* Specs & Metadata */}
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-            <span>{prop.areaM2} m²</span>
+            <span className="font-medium text-foreground">{prop.areaM2} m²</span>
             <span aria-hidden="true">·</span>
             <span className="sm:hidden">
               {prop.bedrooms}q{prop.suites > 0 ? ` (${prop.suites}s)` : ""} ·{" "}
@@ -415,28 +394,6 @@ export const PropertyCard = memo(function PropertyCard({
                 </>
               );
             })()}
-            <span aria-hidden="true">·</span>
-            <span
-              data-testid="modernity-tier-badge"
-              title={modernityTooltip}
-              className="inline-flex cursor-help items-center gap-1"
-            >
-              <span
-                aria-hidden="true"
-                className={`text-[8px] leading-none ${tierBadge.dotClassName}`}
-              >
-                ●
-              </span>
-              <span>{tierBadge.shortLabel}</span>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span
-              data-testid="property-rank-badge"
-              title={rankTooltip}
-              className="cursor-help font-mono text-[11px]"
-            >
-              #{prop.cityRank ?? "—"} {prop.cityCode}
-            </span>
             {(() => {
               const rawPub = prop.publishedAt;
               const pubDate = rawPub ? new Date(rawPub) : null;
@@ -479,48 +436,8 @@ export const PropertyCard = memo(function PropertyCard({
             </div>
           )}
 
-          {/* Row 3: Quiet Score + Key Decision Pills */}
+          {/* Decision Pills */}
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-            <span
-              role="button"
-              tabIndex={0}
-              data-testid="score-breakdown-badge"
-              data-card-stop-expand="true"
-              title={scoreBreakdownTooltipText}
-              className="group/score relative inline-flex cursor-help items-center rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-bold text-primary focus:outline-none"
-            >
-              <span>{prop.finalScore.toFixed(1)} pts</span>
-              <span
-                role="tooltip"
-                data-testid="score-breakdown-tooltip"
-                className="pointer-events-none invisible absolute left-0 top-full z-30 mt-1.5 w-56 rounded-lg border bg-popover p-2.5 text-left font-sans text-[11px] font-normal text-popover-foreground opacity-0 shadow-lg transition-opacity group-hover/score:visible group-hover/score:opacity-100 group-focus-within/score:visible group-focus-within/score:opacity-100 group-focus/score:visible group-focus/score:opacity-100"
-              >
-                <span className="mb-1 block border-b pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Nota Final ({prop.finalScore.toFixed(1)} pts)
-                </span>
-                <span className="grid grid-cols-1 gap-0.5">
-                  {scorePillarRows.map((row) => (
-                    <span
-                      key={row.label}
-                      className="flex items-center justify-between gap-2"
-                    >
-                      <span className="text-muted-foreground">{row.label}</span>
-                      <span
-                        className={`font-mono font-semibold ${
-                          row.value > 0
-                            ? "text-emerald-700 dark:text-emerald-400"
-                            : row.value < 0
-                              ? "text-rose-700 dark:text-rose-400"
-                              : "text-muted-foreground"
-                        }`}
-                      >
-                        {row.formatted}
-                      </span>
-                    </span>
-                  ))}
-                </span>
-              </span>
-            </span>
             {prop.cardTags.floorTag ? (
               <span
                 className={`rounded-md border px-2 py-0.5 ${
@@ -534,7 +451,7 @@ export const PropertyCard = memo(function PropertyCard({
                 Andar não informado
               </span>
             )}
-            {prop.cardTags.greenTags.slice(0, isExpanded ? undefined : 1).map((tag) => (
+            {prop.cardTags.greenTags.slice(0, isExpanded ? undefined : 2).map((tag) => (
               <span
                 key={`green-${tag}`}
                 className="rounded-md border border-emerald-600/25 bg-emerald-500/10 px-2 py-0.5 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-200"
@@ -545,7 +462,7 @@ export const PropertyCard = memo(function PropertyCard({
             {prop.cardTags.warningTags.map((tag) => (
               <span
                 key={`warn-${tag}`}
-                className="rounded-md border border bg-secondary px-2 py-0.5 text-muted-foreground"
+                className="rounded-md border bg-secondary px-2 py-0.5 text-muted-foreground"
               >
                 {tag}
               </span>
@@ -560,101 +477,194 @@ export const PropertyCard = memo(function PropertyCard({
             ))}
           </div>
 
-          {/* Row 4: Action Row */}
-          <div className="mt-auto flex flex-col gap-1.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (viewMode === "list") {
-                    setViewMode("split");
-                  }
-                  setSelectedMapPropertyKey(key);
-                }}
-                title="Localizar e destacar este imóvel no mapa interativo"
-                aria-label="Ver no mapa"
-                className={`inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors sm:px-2.5 ${
-                  isSelectedOnMap
-                    ? "border-primary bg-primary/15 text-primary font-semibold"
-                    : "bg-background hover:bg-secondary"
-                }`}
-              >
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
-              </button>
-              {(() => {
-                const count = qaList.length;
-                const lastQa = qaList.at(-1);
-                const isPending = qaList.some(
-                  (q) => q.status === "pending" || isAwaitingDetailedAnswer(q),
-                );
-                const title = lastQa
-                  ? `${lastQa.question}${lastQa.answer ? ` — ${toPlainPreview(lastQa.answer, 140)}` : " (analisando…)"}`
-                  : "Perguntar sobre este imóvel no Assistente";
-                return (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openChatForProperty(key, count > 0);
-                    }}
-                    title={title}
-                    aria-label={
-                      count > 0
-                        ? `Abrir conversa deste imóvel (${count} ${count === 1 ? "mensagem" : "mensagens"})`
-                        : "Perguntar sobre este imóvel"
-                    }
-                    className={`relative inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5 ${
-                      isPinnedInChat || count > 0
-                        ? "border-foreground/30 bg-secondary text-foreground"
-                        : "bg-background hover:bg-secondary"
-                    }`}
-                  >
-                    <MessageSquarePlus className="h-3.5 w-3.5 shrink-0 text-primary" />
-                    <span className="truncate">Perguntar</span>
-                    {count > 0 && (
-                      <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-foreground px-1 font-mono text-[10px] font-bold leading-none text-background">
-                        {count}
-                      </span>
-                    )}
-                    {isPending && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-card bg-amber-500 animate-pulse"
-                      />
-                    )}
-                  </button>
-                );
-              })()}
-            </div>
+          {/* Concise Ranking Highlights (fills empty middle with real signal) */}
+          {!isExpanded && (prop.positiveSignals.length > 0 || prop.negativeSignals.length > 0) && (
+            <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+              {prop.positiveSignals.slice(0, 2).join(" · ")}
+              {prop.positiveSignals.length > 0 && prop.negativeSignals.length > 0 ? " — " : ""}
+              {prop.negativeSignals.length > 0 ? `Atenção: ${prop.negativeSignals[0]}` : ""}
+            </p>
+          )}
 
-            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-2">
-              {prop.alsoListedOn && prop.alsoListedOn.length > 0 && (
-                <span
-                  data-testid="also-listed-on-badge"
-                  title={`Também anunciado em: ${prop.alsoListedOn.join(", ")}`}
-                  className="inline-flex items-center rounded-md border border-dashed border-muted-foreground/40 bg-muted/40 px-2 py-1 text-[11px] font-medium text-muted-foreground"
+          {/* Secondary Actions */}
+          <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (viewMode === "list") {
+                  setViewMode("split");
+                }
+                setSelectedMapPropertyKey(key);
+              }}
+              title="Localizar e destacar este imóvel no mapa interativo"
+              aria-label="Ver no mapa"
+              className={`inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors sm:px-2.5 ${
+                isSelectedOnMap
+                  ? "border-primary bg-primary/15 text-primary font-semibold"
+                  : "bg-background hover:bg-secondary"
+              }`}
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="hidden sm:inline">Mapa</span>
+            </button>
+            {(() => {
+              const count = qaList.length;
+              const lastQa = qaList.at(-1);
+              const isPending = qaList.some(
+                (q) => q.status === "pending" || isAwaitingDetailedAnswer(q),
+              );
+              const title = lastQa
+                ? `${lastQa.question}${lastQa.answer ? ` — ${toPlainPreview(lastQa.answer, 140)}` : " (analisando…)"}`
+                : "Perguntar sobre este imóvel no Assistente";
+              return (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openChatForProperty(key, count > 0);
+                  }}
+                  title={title}
+                  aria-label={
+                    count > 0
+                      ? `Abrir conversa deste imóvel (${count} ${count === 1 ? "mensagem" : "mensagens"})`
+                      : "Perguntar sobre este imóvel"
+                  }
+                  className={`relative inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5 ${
+                    isPinnedInChat || count > 0
+                      ? "border-foreground/30 bg-secondary text-foreground"
+                      : "bg-background hover:bg-secondary"
+                  }`}
                 >
-                  Também anunciado em: {prop.alsoListedOn.join(", ")}
-                </span>
-              )}
-              <a
-                href={prop.url}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className={`${
-                  prop.alsoListedOn && prop.alsoListedOn.length > 0
-                    ? ""
-                    : "col-span-2 sm:col-span-1"
-                } inline-flex min-h-9 sm:min-h-0 items-center justify-center gap-1.5 rounded-md border px-2.5 py-1.5 sm:px-3 sm:py-1 text-xs font-semibold transition-colors ${providerStyle.cardClassName}`}
+                  <MessageSquarePlus className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span className="truncate">Perguntar</span>
+                  {count > 0 && (
+                    <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-foreground px-1 font-mono text-[10px] font-bold leading-none text-background">
+                      {count}
+                    </span>
+                  )}
+                  {isPending && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-card bg-amber-500 animate-pulse"
+                    />
+                  )}
+                </button>
+              );
+            })()}
+            {prop.alsoListedOn && prop.alsoListedOn.length > 0 && (
+              <span
+                data-testid="also-listed-on-badge"
+                title={`Também anunciado em: ${prop.alsoListedOn.join(", ")}`}
+                className="inline-flex items-center rounded-md border border-dashed border-muted-foreground/40 bg-muted/40 px-2 py-1 text-[11px] font-medium text-muted-foreground"
               >
-                <span className="truncate">Abrir no {providerStyle.label}</span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-              </a>
+                Também anunciado em: {prop.alsoListedOn.join(", ")}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Zone 3: Right Rail — Price, R$/m², Score & Primary CTA */}
+        <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t pt-2.5 md:w-52 md:flex-col md:items-end md:justify-between md:border-l md:border-t-0 md:pl-4 md:pt-0">
+          <div className="min-w-0 md:w-full md:text-right">
+            <span
+              role="button"
+              tabIndex={0}
+              data-testid="monthly-price-badge"
+              data-card-stop-expand="true"
+              title={priceTooltipText}
+              className="group/price relative inline-flex cursor-help items-baseline font-mono text-lg font-bold tracking-tight text-foreground focus:outline-none md:text-xl"
+            >
+              <span>R$ {prop.totalMonthly.toLocaleString("pt-BR")}/mês</span>
+              <span
+                role="tooltip"
+                data-testid="price-metrics-tooltip"
+                className="pointer-events-none invisible absolute left-0 top-full z-30 mt-1.5 w-72 rounded-lg border bg-popover p-2.5 text-left font-sans text-[11px] font-normal text-popover-foreground opacity-0 shadow-lg transition-opacity group-hover/price:visible group-hover/price:opacity-100 group-focus-within/price:visible group-focus-within/price:opacity-100 group-focus/price:visible group-focus/price:opacity-100 md:left-auto md:right-0"
+              >
+                {priceTooltipLines.map((line) => (
+                  <span
+                    key={line}
+                    className="block leading-snug text-popover-foreground"
+                  >
+                    {line}
+                  </span>
+                ))}
+              </span>
+            </span>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 md:justify-end">
+              <span
+                data-testid="price-per-m2-pill"
+                title={priceTooltipText}
+                className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-foreground"
+              >
+                R$ {totalPerM2}/m²
+              </span>
             </div>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground tabular-nums">
+              Alug {prop.rent.toLocaleString("pt-BR")} + Cond{" "}
+              {prop.condoFee.toLocaleString("pt-BR")} + IPTU{" "}
+              {prop.iptu.toLocaleString("pt-BR")}
+            </p>
           </div>
 
+          <div className="flex flex-col items-end gap-2 md:w-full">
+            <div className="flex items-center gap-1.5">
+              <span className="hidden text-[11px] text-muted-foreground md:inline">
+                Nota
+              </span>
+              <span
+                role="button"
+                tabIndex={0}
+                data-testid="score-breakdown-badge"
+                data-card-stop-expand="true"
+                title={scoreBreakdownTooltipText}
+                className="group/score relative inline-flex cursor-help items-center rounded-md border bg-secondary px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-foreground focus:outline-none"
+              >
+                <span>{prop.finalScore.toFixed(1)} pts</span>
+                <span
+                  role="tooltip"
+                  data-testid="score-breakdown-tooltip"
+                  className="pointer-events-none invisible absolute right-0 top-full z-30 mt-1.5 w-56 rounded-lg border bg-popover p-2.5 text-left font-sans text-[11px] font-normal text-popover-foreground opacity-0 shadow-lg transition-opacity group-hover/score:visible group-hover/score:opacity-100 group-focus-within/score:visible group-focus-within/score:opacity-100 group-focus/score:visible group-focus/score:opacity-100"
+                >
+                  <span className="mb-1 block border-b pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Nota Final ({prop.finalScore.toFixed(1)} pts)
+                  </span>
+                  <span className="grid grid-cols-1 gap-0.5">
+                    {scorePillarRows.map((row) => (
+                      <span
+                        key={row.label}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="text-muted-foreground">{row.label}</span>
+                        <span
+                          className={`font-mono font-semibold ${
+                            row.value > 0
+                              ? "text-emerald-700 dark:text-emerald-400"
+                              : row.value < 0
+                                ? "text-rose-700 dark:text-rose-400"
+                                : "text-muted-foreground"
+                          }`}
+                        >
+                          {row.formatted}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </span>
+            </div>
+
+            <a
+              href={prop.url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className={`inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 ${providerStyle.cardClassName}`}
+            >
+              <span className="truncate">Abrir no {providerStyle.label}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+            </a>
+          </div>
         </div>
       </div>
 
