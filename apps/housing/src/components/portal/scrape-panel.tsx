@@ -278,7 +278,11 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
             <div className="rounded-lg border bg-muted/40 p-3 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
-                  {scrapeStatus.status === "running" ? (
+                  {scrapeStatus.status === "running" && scrapeStatus.workerAvailable === false ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 font-semibold text-muted-foreground">
+                      Na fila (AVELL offline)
+                    </span>
+                  ) : scrapeStatus.status === "running" ? (
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-800 dark:text-amber-200">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Em execução

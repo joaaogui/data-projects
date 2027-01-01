@@ -224,7 +224,8 @@ describe("PropertyCard — off-viewport placeholder", () => {
     const { container } = render(<PropertyCard {...props} />);
 
     expect(screen.queryByTestId("photo-showcase")).toBeNull();
-    expect(container.textContent).toContain("#1 · Funcionários (BH) — Rua de Teste, 100");
+    expect(container.textContent).toContain("#1 · Funcionários (BH)");
+    expect(container.textContent).not.toContain("Rua de Teste, 100");
     expect(container.textContent).toContain("88.5 pts");
     expect(container.textContent).toContain("3.100");
 
@@ -238,7 +239,8 @@ describe("PropertyCard — off-viewport placeholder", () => {
       prop: makeProperty({ overallRank: null, streetNumber: null }),
     });
     const { container } = render(<PropertyCard {...props} />);
-    expect(container.textContent).toContain("#— · Funcionários (BH) — Rua de Teste");
+    expect(container.textContent).toContain("#— · Funcionários (BH)");
+    expect(container.textContent).not.toContain("Rua de Teste");
   });
 });
 
@@ -250,7 +252,8 @@ describe("PropertyCard — collapsed card", () => {
     expect(container.textContent).toContain("#1 BH");
     expect(container.textContent).toContain("15 min do Nu");
     expect(container.textContent).toContain("Funcionários");
-    expect(container.textContent).toContain("Rua de Teste, 100");
+    expect(container.textContent).not.toContain("Rua de Teste, 100");
+    expect(container.textContent).toContain("Publicado 31/08/2026");
     expect(container.textContent).toContain("60 m²");
     expect(container.textContent).toContain("88.5 pts");
     expect(container.textContent).toContain("R$ 3.100/mês");
@@ -368,7 +371,7 @@ describe("PropertyCard — card states", () => {
     });
     const { container } = render(<PropertyCard {...props} />);
 
-    expect(container.textContent).toContain("Ed. Horizonte");
+    expect(container.textContent).not.toContain("Ed. Horizonte");
     expect(container.textContent).toContain("Mobiliado");
     expect(container.textContent).not.toMatch(/Semi/);
     expect(screen.getByTestId("photo-showcase").dataset.favorite).toBe("true");

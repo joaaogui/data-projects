@@ -129,34 +129,49 @@ export function PortalHeader({ ctl }: { ctl: PortalController }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:flex-wrap sm:gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowScrapeDrawer((v) => !v)}
-            title="Atualizar Anúncios e Verificar Disponibilidade (Scrape)"
-            aria-label="Atualizar Anúncios e Verificar Disponibilidade (Scrape)"
-            aria-expanded={showScrapeDrawer}
-            className={`inline-flex h-9 w-9 sm:w-auto sm:h-8 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-all sm:px-2.5 ${
-              scrapeStatus.status === "running"
-                ? "border-amber-500/60 bg-amber-500/15 text-amber-800 dark:text-amber-200 ring-2 ring-amber-500/30"
-                : showScrapeDrawer
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-foreground hover:bg-secondary"
-            }`}
-          >
-            {scrapeStatus.status === "running" ? (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Radar className="h-3.5 w-3.5" />
-            )}
-            <span className="hidden sm:inline">
-              {scrapeStatus.status === "running"
-                ? "Atualizando Base..."
-                : "Atualizar Anúncios"}
-            </span>
-            {scrapeStatus.status === "running" && (
-              <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-            )}
-          </button>
+        {(() => {
+          const isRunning = scrapeStatus.status === "running";
+          const isWaitingOffline = isRunning && scrapeStatus.workerAvailable === false;
+          const isActivelyRunning = isRunning && !isWaitingOffline;
+          return (
+            <button
+              type="button"
+              onClick={() => setShowScrapeDrawer((v) => !v)}
+              title={
+                isWaitingOffline
+                  ? "Scrape na fila — aguardando o worker (AVELL) ficar online"
+                  : "Atualizar Anúncios e Verificar Disponibilidade (Scrape)"
+              }
+              aria-label="Atualizar Anúncios e Verificar Disponibilidade (Scrape)"
+              aria-expanded={showScrapeDrawer}
+              className={`inline-flex h-9 w-9 sm:w-auto sm:h-8 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-all sm:px-2.5 ${
+                isActivelyRunning
+                  ? "border-amber-500/60 bg-amber-500/15 text-amber-800 dark:text-amber-200 ring-2 ring-amber-500/30"
+                  : isWaitingOffline
+                    ? "border-border bg-secondary text-muted-foreground hover:bg-muted"
+                    : showScrapeDrawer
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-foreground hover:bg-secondary"
+              }`}
+            >
+              {isActivelyRunning ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Radar className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {isActivelyRunning
+                  ? "Atualizando Base..."
+                  : isWaitingOffline
+                    ? "Na fila (offline)"
+                    : "Atualizar Anúncios"}
+              </span>
+              {isActivelyRunning && (
+                <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+              )}
+            </button>
+          );
+        })()}
           <button
             type="button"
             onClick={() => setShowSlidersDrawer((v) => !v)}

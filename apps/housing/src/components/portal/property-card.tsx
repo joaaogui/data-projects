@@ -89,9 +89,7 @@ export const PropertyCard = memo(function PropertyCard({
         className="flex cursor-pointer items-center justify-between rounded-xl border bg-card/60 px-4 py-3 text-xs text-muted-foreground transition-colors hover:border-primary/40"
       >
         <span className="truncate font-semibold text-foreground">
-          #{prop.overallRank ?? "—"} · {prop.neighborhood} ({prop.cityCode}) —{" "}
-          {prop.street}
-          {prop.streetNumber ? `, ${prop.streetNumber}` : ""}
+          #{prop.overallRank ?? "—"} · {prop.neighborhood} ({prop.cityCode})
         </span>
         <span className="shrink-0 font-mono font-bold text-primary">
           {prop.finalScore.toFixed(1)} pts · R${" "}
@@ -326,11 +324,13 @@ export const PropertyCard = memo(function PropertyCard({
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {prop.street}
-                {prop.streetNumber ? `, ${prop.streetNumber}` : ""}
-                {prop.condominiumName ? ` · ${prop.condominiumName}` : ""}
-              </p>
+              {isExpanded && (prop.street || prop.condominiumName) && (
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {prop.street}
+                  {prop.streetNumber ? `, ${prop.streetNumber}` : ""}
+                  {prop.condominiumName ? ` · ${prop.condominiumName}` : ""}
+                </p>
+              )}
             </div>
 
             <div className="shrink-0 sm:text-right">
@@ -424,6 +424,30 @@ export const PropertyCard = memo(function PropertyCard({
             >
               #{prop.cityRank ?? "—"} {prop.cityCode}
             </span>
+            {(() => {
+              const rawPub = prop.publishedAt;
+              const pubDate = rawPub ? new Date(rawPub) : null;
+              const formattedPub =
+                pubDate && Number.isFinite(pubDate.getTime())
+                  ? pubDate.toLocaleDateString("pt-BR")
+                  : null;
+              const label = formattedPub
+                ? `Publicado ${formattedPub}`
+                : prop.listingAgeLabel ?? null;
+              if (!label) return null;
+              return (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    data-testid="property-published-date"
+                    title={prop.listingAgeLabel ?? formattedPub ?? undefined}
+                    className="tabular-nums"
+                  >
+                    {label}
+                  </span>
+                </>
+              );
+            })()}
           </p>
 
           {isExpanded && prop.neighborhoodResearch && (
