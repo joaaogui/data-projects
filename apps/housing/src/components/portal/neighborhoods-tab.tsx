@@ -557,9 +557,16 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                       ))}
                       <QolCells row={neighborhoodQol[ref.key]} />
                       <td className="px-3 py-1.5 whitespace-nowrap">{info.commuteLabel}</td>
-                      <td className="px-3 py-1.5 min-w-[560px] max-w-xl leading-relaxed space-y-1.5">
-                        <p>{info.subtitle}</p>
-                        <RationaleText short={ref.shortRationale} detailed={ref.detailedJustification} />
+                      <td className="px-3 py-1.5 min-w-[220px] max-w-[280px] leading-relaxed">
+                        <details className="group rounded-lg border border-dashed border-muted-foreground/40 bg-background/40 p-2 text-[11px]">
+                          <summary className="cursor-pointer font-semibold text-foreground/80 hover:text-foreground">
+                            Ver análise
+                          </summary>
+                          <div className="mt-1.5 space-y-1.5">
+                            <p>{info.subtitle}</p>
+                            <RationaleText short={ref.shortRationale} detailed={ref.detailedJustification} />
+                          </div>
+                        </details>
                       </td>
                     </tr>
                   );
@@ -658,17 +665,17 @@ export function NeighborhoodsTab({ ctl }: { ctl: PortalController }) {
                     <td className="px-3 py-1.5 whitespace-nowrap font-mono">
                       {n.commuteTime}
                     </td>
-                    <td className="px-3 py-1.5 min-w-[360px] max-w-md leading-relaxed text-muted-foreground space-y-1.5">
-                      <div className="max-h-24 overflow-y-auto pr-1">
-                        <RationaleText short={n.shortRationale} detailed={n.detailedJustification} />
-                      </div>
-                      <details className="group rounded-lg border bg-background/60 p-2.5 text-[11px]">
+                    <td className="px-3 py-1.5 min-w-[220px] max-w-[280px] leading-relaxed text-muted-foreground">
+                      <details className="group rounded-lg border bg-background/60 p-2 text-[11px]">
                         <summary className="cursor-pointer font-semibold text-muted-foreground hover:text-foreground">
-                          Ver detalhamento da nota e memória de cálculo
+                          Ver análise e memória
                         </summary>
-                        <p className="mt-1.5 leading-relaxed text-muted-foreground">
-                          {n.dynamicJustification}
-                        </p>
+                        <div className="mt-1.5 space-y-2">
+                          <RationaleText short={n.shortRationale} detailed={n.detailedJustification} />
+                          <p className="border-t pt-1.5 leading-relaxed text-muted-foreground">
+                            {n.dynamicJustification}
+                          </p>
+                        </div>
                       </details>
                     </td>
                   </tr>

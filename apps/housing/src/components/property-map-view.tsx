@@ -796,7 +796,7 @@ export function PropertyMapView({
     <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
       <div className="relative flex flex-wrap items-center justify-between gap-1.5 border-b bg-card/95 px-2 py-1 text-xs backdrop-blur-xs z-[1050]">
         {/* Quick City-Hub Jump Buttons */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex flex-wrap items-center gap-1 min-w-0">
           {(["BH", "RJ", "CP", "SP", "BSB"] as const)
             .filter((c) =>
               selectedCity === "ALL"
@@ -886,7 +886,7 @@ export function PropertyMapView({
           {isGeocoding && (
             <span
               title="Buscando coordenadas GPS em segundo plano"
-              className="inline-flex items-center rounded border border-amber-500/30 bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] text-amber-700 dark:text-amber-300"
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded border border-amber-500/30 bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] text-amber-700 dark:text-amber-300"
             >
               GPS…
             </span>

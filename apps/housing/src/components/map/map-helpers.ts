@@ -371,8 +371,6 @@ export function buildPropertyPinIcon(
     html: `
       <div
         data-prop-key="${key}"
-        role="button"
-        tabindex="0"
         style="
           position:relative;
           width:${iconWidth}px;
