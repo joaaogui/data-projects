@@ -3,98 +3,55 @@
 import { useMemo, useState } from "react";
 import { BarChart3, X } from "lucide-react";
 
+import {
+  computeNeighborhoodPriceMetrics,
+  type NeighborhoodPriceMetric,
+} from "@/lib/neighborhood-price-metrics";
 import type { PortalController } from "@/components/portal/use-portal-controller";
 
+export { computeNeighborhoodPriceMetrics, type NeighborhoodPriceMetric };
+
 type MetricSort = "avg_asc" | "avg_desc" | "pm2_asc" | "count_desc";
-
-export interface NeighborhoodPriceMetric {
-  key: string;
-  cityCode: string;
-  neighborhood: string;
-  count: number;
-  avgMonthly: number;
-  medianMonthly: number;
-  minMonthly: number;
-  maxMonthly: number;
-  avgPerM2: number;
-  avgAreaM2: number;
-}
-
-function medianOf(sorted: number[]): number {
-  if (sorted.length === 0) return 0;
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) return sorted[mid]!;
-  return Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
-}
-
-export interface PriceMetricInput {
-  cityCode: string;
-  neighborhood: string;
-  totalMonthly: number;
-  areaM2: number;
-}
-
-export function computeNeighborhoodPriceMetrics(
-  properties: PriceMetricInput[],
-): NeighborhoodPriceMetric[] {
-  const buckets = new Map<string, PriceMetricInput[]>();
-  for (const p of properties) {
-    const k = `${p.cityCode}:${p.neighborhood}`;
-    const list = buckets.get(k);
-    if (list) list.push(p);
-    else buckets.set(k, [p]);
-  }
-
-  const rows: NeighborhoodPriceMetric[] = [];
-  for (const [key, items] of buckets.entries()) {
-    const prices = items.map((p) => p.totalMonthly).sort((a, b) => a - b);
-    const sum = prices.reduce((a, b) => a + b, 0);
-    const areas = items.map((p) => p.areaM2).filter((a) => a > 0);
-    const sumArea = areas.reduce((a, b) => a + b, 0);
-    const avgMonthly = Math.round(sum / items.length);
-    const avgAreaM2 = areas.length > 0 ? Math.round(sumArea / areas.length) : 0;
-    const avgPerM2 =
-      sumArea > 0 ? Math.round(items.reduce((a, p) => a + p.totalMonthly, 0) / sumArea) : 0;
-    const first = items[0]!;
-    rows.push({
-      key,
-      cityCode: first.cityCode,
-      neighborhood: first.neighborhood,
-      count: items.length,
-      avgMonthly,
-      medianMonthly: medianOf(prices),
-      minMonthly: prices[0] ?? 0,
-      maxMonthly: prices[prices.length - 1] ?? 0,
-      avgPerM2,
-      avgAreaM2,
-    });
-  }
-  return rows;
-}
 
 const fmtBRL = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
 
 export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
-  const { activeTab, filteredItems, filteredTotal, setActiveTab, setSelectedNeighborhoods } = ctl;
+  const {
+    activeTab,
+    filteredItems,
+    neighborhoodPriceMetrics,
+    setActiveTab,
+    setSelectedNeighborhoods,
+  } = ctl;
   const [sortBy, setSortBy] = useState<MetricSort>("avg_asc");
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
 
   const metrics = useMemo(
-    () => computeNeighborhoodPriceMetrics(filteredItems),
-    [filteredItems],
+    () =>
+      neighborhoodPriceMetrics ?? computeNeighborhoodPriceMetrics(filteredItems),
+    [neighborhoodPriceMetrics, filteredItems],
   );
 
   const summary = useMemo(() => {
-    if (filteredItems.length === 0) {
-      return { avgMonthly: 0, avgPerM2: 0 };
+    const totalCount = metrics.reduce((a, m) => a + m.count, 0);
+    if (totalCount === 0) {
+      return { totalCount: 0, avgMonthly: 0, avgPerM2: 0 };
     }
-    const totalSum = filteredItems.reduce((a, p) => a + p.totalMonthly, 0);
-    const areaSum = filteredItems.reduce((a, p) => a + (p.areaM2 > 0 ? p.areaM2 : 0), 0);
+    const weightedMonthlySum = metrics.reduce(
+      (a, m) => a + m.avgMonthly * m.count,
+      0,
+    );
+    const totalAreaSum = metrics.reduce(
+      (a, m) => a + m.avgAreaM2 * m.count,
+      0,
+    );
     return {
-      avgMonthly: Math.round(totalSum / filteredItems.length),
-      avgPerM2: areaSum > 0 ? Math.round(totalSum / areaSum) : 0,
+      totalCount,
+      avgMonthly: Math.round(weightedMonthlySum / totalCount),
+      avgPerM2:
+        totalAreaSum > 0 ? Math.round(weightedMonthlySum / totalAreaSum) : 0,
     };
-  }, [filteredItems]);
+  }, [metrics]);
 
   const sorted = useMemo(() => {
     const copy = [...metrics];
@@ -134,7 +91,7 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
             </span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Preço médio considerando os filtros ativos. Clique nos bairros para comparar lado a lado.
+            Preço médio considerando todo o conjunto filtrado. Clique nos bairros para comparar lado a lado.
           </p>
         </div>
 
@@ -168,13 +125,8 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
         <div className="rounded-lg border bg-background/60 p-3">
           <p className="text-[11px] text-muted-foreground">Anúncios analisados</p>
           <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
-            {filteredItems.length}
+            {summary.totalCount}
           </p>
-          {filteredTotal > filteredItems.length && (
-            <p className="text-[10px] text-muted-foreground">
-              de {filteredTotal} no filtro atual
-            </p>
-          )}
         </div>
         <div className="rounded-lg border bg-background/60 p-3">
           <p className="text-[11px] text-muted-foreground">Bairros</p>
@@ -185,13 +137,13 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
         <div className="rounded-lg border bg-background/60 p-3">
           <p className="text-[11px] text-muted-foreground">Preço médio geral</p>
           <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
-            {filteredItems.length > 0 ? fmtBRL(summary.avgMonthly) : "—"}
+            {summary.totalCount > 0 ? fmtBRL(summary.avgMonthly) : "—"}
           </p>
         </div>
         <div className="rounded-lg border bg-background/60 p-3">
           <p className="text-[11px] text-muted-foreground">R$/m² médio</p>
           <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
-            {filteredItems.length > 0 ? `${fmtBRL(summary.avgPerM2)}/m²` : "—"}
+            {summary.totalCount > 0 ? `${fmtBRL(summary.avgPerM2)}/m²` : "—"}
           </p>
         </div>
       </div>
@@ -215,7 +167,10 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {compared.map((row) => {
               const diff = row.avgMonthly - summary.avgMonthly;
-              const diffPct = summary.avgMonthly > 0 ? Math.round((diff / summary.avgMonthly) * 100) : 0;
+              const diffPct =
+                summary.avgMonthly > 0
+                  ? Math.round((diff / summary.avgMonthly) * 100)
+                  : 0;
               return (
                 <div
                   key={row.key}
@@ -225,7 +180,8 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                     <div>
                       <p className="font-semibold text-foreground">{row.neighborhood}</p>
                       <p className="text-[11px] text-muted-foreground">
-                        {row.cityCode} · {row.count} {row.count === 1 ? "anúncio" : "anúncios"}
+                        {row.cityCode} · {row.count}{" "}
+                        {row.count === 1 ? "anúncio" : "anúncios"}
                       </p>
                     </div>
                     <button
@@ -248,7 +204,9 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                   <div className="grid grid-cols-2 gap-1.5 border-t pt-2 text-[11px] tabular-nums text-muted-foreground">
                     <span>Mediana: {fmtBRL(row.medianMonthly)}</span>
                     <span>R$/m²: {fmtBRL(row.avgPerM2)}</span>
-                    <span>Faixa: {fmtBRL(row.minMonthly)}–{fmtBRL(row.maxMonthly)}</span>
+                    <span>
+                      Faixa: {fmtBRL(row.minMonthly)}–{fmtBRL(row.maxMonthly)}
+                    </span>
                     <span>Área média: {row.avgAreaM2} m²</span>
                   </div>
                   <button
@@ -306,8 +264,12 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                     />
                   </div>
                   <div className="w-28 shrink-0 text-right font-mono tabular-nums">
-                    <p className="text-xs font-bold text-foreground">{fmtBRL(row.avgMonthly)}</p>
-                    <p className="text-[10px] text-muted-foreground">{fmtBRL(row.avgPerM2)}/m²</p>
+                    <p className="text-xs font-bold text-foreground">
+                      {fmtBRL(row.avgMonthly)}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {fmtBRL(row.avgPerM2)}/m²
+                    </p>
                   </div>
                 </div>
               </button>

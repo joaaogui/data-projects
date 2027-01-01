@@ -2208,6 +2208,7 @@ export function usePortalController({
     toggleView,
     viewPresets,
     optionCounts: facets?.optionCounts,
+    neighborhoodPriceMetrics: facets?.neighborhoodPriceMetrics,
     relaxations: listState.relaxations,
     queryWeights,
     visibleFavoriteCount,

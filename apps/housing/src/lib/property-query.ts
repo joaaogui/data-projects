@@ -1,4 +1,8 @@
 import { isCityVisible } from "@/lib/city-config";
+import {
+  computeNeighborhoodPriceMetrics,
+  type NeighborhoodPriceMetric,
+} from "@/lib/neighborhood-price-metrics";
 import { FacetIndex, suggestRelaxations, type Relaxation } from "@/lib/filter-facets";
 import { PINNED_OPTIONS, SHEET_OPTIONS } from "@/lib/filter-options";
 import {
@@ -109,6 +113,8 @@ export interface PropertyQueryResponse {
     favoritesOutsidePool: string[];
     /** Facet counts for the bar's pinned chips, by option id. */
     optionCounts?: Record<string, number>;
+    /** Price metrics grouped by neighborhood across all matching listings (unpaginated). */
+    neighborhoodPriceMetrics?: NeighborhoodPriceMetric[];
   };
   /** Facet counts for the filter sheet options (`count` mode). */
   optionCounts?: Record<string, number>;
@@ -536,6 +542,7 @@ export function runPropertyQuery(
       benchmark: state.enabledHiddenCities.includes("BSB") ? buildBenchmarkStats(set.properties) : null,
       favoritesOutsidePool: favoritesOutsidePool(set, req.allFavorites ?? []),
       optionCounts: countScoredSet(set, req, key).optionCounts,
+      neighborhoodPriceMetrics: computeNeighborhoodPriceMetrics(matches),
     };
   }
   if (matches.length === 0 && offset === 0) {

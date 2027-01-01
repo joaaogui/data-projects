@@ -62,6 +62,30 @@ describe("NeighborhoodMetricsTab", () => {
     expect(container.textContent).toBe("");
   });
 
+  it("prefers unpaginated server neighborhoodPriceMetrics over the paged slice", () => {
+    const serverMetrics = [
+      {
+        key: "BH:Savassi",
+        cityCode: "BH",
+        neighborhood: "Savassi",
+        count: 142,
+        avgMonthly: 4800,
+        medianMonthly: 4700,
+        minMonthly: 3500,
+        maxMonthly: 6400,
+        avgPerM2: 88,
+        avgAreaM2: 55,
+      },
+    ];
+    render(
+      <NeighborhoodMetricsTab
+        ctl={buildCtl({ neighborhoodPriceMetrics: serverMetrics })}
+      />,
+    );
+    expect(screen.getAllByText("142").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Savassi")).toBeTruthy();
+  });
+
   it("lets users click neighborhoods to compare side by side and jump to listings", () => {
     const ctl = buildCtl();
     render(<NeighborhoodMetricsTab ctl={ctl} />);
