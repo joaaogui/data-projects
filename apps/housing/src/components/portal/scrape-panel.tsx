@@ -68,8 +68,8 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
       {/* Painel de 1 Clique: Atualizar Anúncios (Scrape) & Verificador de Desativados */}
       {showScrapeDrawer && (
         <section className="rounded-xl border border-primary/30 bg-card p-4 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
-            <div>
+          <div className="flex items-start justify-between gap-3 border-b pb-3">
+            <div className="min-w-0 flex-1">
               <h2 className="text-sm font-bold flex items-center gap-2">
                 <Radar className="h-4 w-4 text-primary" />
                 Painel de Scrape e Atualização de Anúncios em Tempo Real
@@ -87,7 +87,7 @@ export function ScrapePanel({ ctl }: { ctl: PortalController }) {
             <button
               type="button"
               onClick={() => setShowScrapeDrawer(false)}
-              className="rounded-md border px-2 py-1 text-xs text-muted-foreground hover:bg-secondary"
+              className="shrink-0 rounded-md border px-2 py-1 text-xs text-muted-foreground hover:bg-secondary"
             >
               Fechar
             </button>

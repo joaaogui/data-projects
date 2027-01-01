@@ -256,7 +256,7 @@ describe("PropertyChatDrawer — launcher and empty states", () => {
       screen.getByRole("button", { name: /Todas/ }).getAttribute("aria-pressed"),
     ).toBe("true");
     expect(
-      screen.getByText("Resposta instantânea + análise detalhada da sessão Cursor"),
+      screen.getByText("Resposta instantânea + análise detalhada sob demanda"),
     ).toBeTruthy();
   });
 
@@ -419,7 +419,7 @@ describe("PropertyChatDrawer — message timeline", () => {
     render(<PropertyChatDrawer {...buildProps({ qaItems: items })} />);
 
     expect(
-      screen.getByText("Análise completa · sessão Cursor"),
+      screen.getByText("Análise completa · assistente"),
     ).toBeTruthy();
     expect(screen.getByText("Análise detalhada final.")).toBeTruthy();
     expect(screen.getByText("Ver resposta instantânea original")).toBeTruthy();
@@ -429,7 +429,7 @@ describe("PropertyChatDrawer — message timeline", () => {
     expect(screen.getByText("nova")).toBeTruthy();
     expect(screen.getByText(/1 análise detalhada em andamento/)).toBeTruthy();
     expect(
-      screen.getByText(/Analisando em detalhe na sessão do Cursor/),
+      screen.getByText(/Analisando em detalhe — a resposta completa/),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /Abrir assistente de imóveis \(1 novas respostas\)/ }),

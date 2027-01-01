@@ -1,3 +1,4 @@
+/* global setTimeout */
 import { Buffer } from "node:buffer";
 // Run from apps/housing: node scripts/sync-local.mjs user@host
 // Only the active snapshot and gallery leave the runner. No database credentials.

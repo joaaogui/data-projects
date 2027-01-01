@@ -276,7 +276,7 @@ function MessageGroup({
   const isDetailed = item.answerSource === "cursor_session";
   const isOptimistic = item.status === "pending" || !item.answer;
   const sourceLabel = isDetailed
-    ? "Análise completa · sessão Cursor"
+    ? "Análise completa · assistente"
     : item.answerSource === "llm"
       ? "Resposta rápida · IA com dados do portal"
       : "Resposta instantânea · dados do portal";
@@ -372,7 +372,7 @@ function MessageGroup({
               <div className="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-emerald-500/40 bg-emerald-500/5 px-2.5 py-1.5 text-[11px] text-emerald-800 dark:text-emerald-200">
                 <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
                 <span>
-                  Analisando em detalhe na sessão do Cursor — a resposta completa
+                  Analisando em detalhe — a resposta completa
                   substitui esta aqui automaticamente.
                 </span>
               </div>
@@ -720,7 +720,7 @@ export function PropertyChatDrawer({
             <div className="flex items-center gap-1.5">
               <h2 className="truncate text-sm font-bold text-foreground">Assistente de imóveis</h2>
               <kbd className="hidden rounded border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-block">
-                ⌘J
+                Ctrl/⌘J
               </kbd>
             </div>
             <p className="truncate text-[11px] text-muted-foreground [@media(max-height:500px)]:hidden">
@@ -732,7 +732,7 @@ export function PropertyChatDrawer({
                     : `${awaitingCount} análises detalhadas em andamento`}
                 </span>
               ) : (
-                "Resposta instantânea + análise detalhada da sessão Cursor"
+                "Resposta instantânea + análise detalhada sob demanda"
               )}
             </p>
           </div>

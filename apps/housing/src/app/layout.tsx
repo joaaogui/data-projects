@@ -82,7 +82,7 @@ export default function RootLayout({
         <Providers posthogApiKey={process.env.NEXT_PUBLIC_POSTHOG_KEY}>
           <main
             id="main-content"
-            className="mx-auto w-full max-w-[1640px] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+5rem)] sm:px-6 sm:py-5"
+            className="mx-auto w-full max-w-[1640px] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+5rem)] sm:px-6 sm:pt-5 sm:pb-20"
           >
             {children}
           </main>
