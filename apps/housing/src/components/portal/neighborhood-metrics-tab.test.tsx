@@ -44,15 +44,63 @@ function buildCtl(overrides: Partial<PortalController> = {}): PortalController {
 }
 
 describe("NeighborhoodMetricsTab", () => {
-  it("computes average, median, range, and R$/m² per neighborhood", () => {
-    const rows = computeNeighborhoodPriceMetrics(SAMPLE);
+  it("computes average, median, P25–P75, R$/m², condo/rent/IPTU, score, commute, furniture, and parking per neighborhood", () => {
+    const rich = [
+      {
+        provider: "quintoandar",
+        id: "1",
+        cityCode: "BH",
+        neighborhood: "Lourdes",
+        totalMonthly: 5000,
+        rent: 4000,
+        condoFee: 800,
+        iptu: 200,
+        areaM2: 50,
+        finalScore: 180,
+        commuteMinutes: 12,
+        furnitureTier: "UNFURNISHED",
+        parkingSpaces: 1,
+        bedrooms: 2,
+      },
+      {
+        provider: "quintoandar",
+        id: "2",
+        cityCode: "BH",
+        neighborhood: "Lourdes",
+        totalMonthly: 6000,
+        rent: 4800,
+        condoFee: 1000,
+        iptu: 200,
+        areaM2: 60,
+        finalScore: 200,
+        commuteMinutes: 18,
+        furnitureTier: "FULLY_FURNISHED",
+        parkingSpaces: 0,
+        bedrooms: 3,
+      },
+      prop("3", "Buritis", 3000, 50),
+    ] as unknown as EvaluatedProperty[];
+
+    const rows = computeNeighborhoodPriceMetrics(rich);
     const lourdes = rows.find((r) => r.neighborhood === "Lourdes")!;
     expect(lourdes.count).toBe(2);
     expect(lourdes.avgMonthly).toBe(5500);
     expect(lourdes.medianMonthly).toBe(5500);
+    expect(lourdes.p25Monthly).toBe(5250);
+    expect(lourdes.p75Monthly).toBe(5750);
     expect(lourdes.minMonthly).toBe(5000);
     expect(lourdes.maxMonthly).toBe(6000);
     expect(lourdes.avgPerM2).toBe(100);
+    expect(lourdes.medianPerM2).toBe(100);
+    expect(lourdes.avgRent).toBe(4400);
+    expect(lourdes.avgCondoFee).toBe(900);
+    expect(lourdes.avgIptu).toBe(200);
+    expect(lourdes.condoPct).toBe(16);
+    expect(lourdes.avgScore).toBe(190);
+    expect(lourdes.avgCommuteMinutes).toBe(15);
+    expect(lourdes.unfurnishedPct).toBe(50);
+    expect(lourdes.withParkingPct).toBe(50);
+    expect(lourdes.avgBedrooms).toBe(2.5);
   });
 
   it("renders nothing when another tab is active", () => {
@@ -109,6 +157,24 @@ describe("NeighborhoodMetricsTab", () => {
     );
     expect(screen.getByText("8.7")).toBeTruthy();
     expect(screen.getByText("6.2")).toBeTruthy();
+  });
+
+  it("supports sorting by new metrics and shows them in the comparison tray", () => {
+    const rich = [
+      { ...prop("1", "Lourdes", 5000, 50), condoFee: 900, rent: 3900, iptu: 200, finalScore: 210, commuteMinutes: 10, furnitureTier: "UNFURNISHED", parkingSpaces: 1, bedrooms: 2 },
+      { ...prop("2", "Buritis", 3500, 50), condoFee: 500, rent: 2900, iptu: 100, finalScore: 140, commuteMinutes: 28, furnitureTier: "FULLY_FURNISHED", parkingSpaces: 1, bedrooms: 2 },
+    ] as unknown as EvaluatedProperty[];
+    render(<NeighborhoodMetricsTab ctl={buildCtl({ filteredItems: rich })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Menor cond." }));
+    fireEvent.click(screen.getByRole("button", { name: /Buritis/ }));
+    expect(screen.getByText(/Cond\.: R\$ 500/)).toBeTruthy();
+    expect(screen.getByText(/Nota média: 140\.0/)).toBeTruthy();
+    expect(screen.getByText(/Nu BH: ~28 min/)).toBeTruthy();
+    expect(screen.getByText(/Com vaga: 100%/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Melhor nota" }));
+    expect(screen.getByText("210.0 pts")).toBeTruthy();
   });
 
   it("lets users click neighborhoods to compare side by side and jump to listings", () => {

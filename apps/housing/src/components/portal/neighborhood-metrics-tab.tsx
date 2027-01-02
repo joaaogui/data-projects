@@ -11,7 +11,16 @@ import type { PortalController } from "@/components/portal/use-portal-controller
 
 export { computeNeighborhoodPriceMetrics, type NeighborhoodPriceMetric };
 
-type MetricSort = "avg_asc" | "avg_desc" | "pm2_asc" | "count_desc";
+type MetricSort =
+  | "avg_asc"
+  | "avg_desc"
+  | "median_asc"
+  | "pm2_asc"
+  | "condo_asc"
+  | "score_desc"
+  | "commute_asc"
+  | "rank_desc"
+  | "count_desc";
 
 const fmtBRL = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
 
@@ -54,7 +63,16 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
   const summary = useMemo(() => {
     const totalCount = metrics.reduce((a, m) => a + m.count, 0);
     if (totalCount === 0) {
-      return { totalCount: 0, avgMonthly: 0, avgPerM2: 0 };
+      return {
+        totalCount: 0,
+        avgMonthly: 0,
+        avgPerM2: 0,
+        avgCondoFee: null as number | null,
+        condoPct: null as number | null,
+        avgAreaM2: 0,
+        avgCommuteMinutes: null as number | null,
+        unfurnishedPct: null as number | null,
+      };
     }
     const weightedMonthlySum = metrics.reduce(
       (a, m) => a + m.avgMonthly * m.count,
@@ -64,11 +82,39 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
       (a, m) => a + m.avgAreaM2 * m.count,
       0,
     );
+    const avgMonthly = Math.round(weightedMonthlySum / totalCount);
+
+    const condoRows = metrics.filter((m) => typeof m.avgCondoFee === "number");
+    const condoWeight = condoRows.reduce((a, m) => a + m.count, 0);
+    const avgCondoFee =
+      condoWeight > 0
+        ? Math.round(condoRows.reduce((a, m) => a + (m.avgCondoFee ?? 0) * m.count, 0) / condoWeight)
+        : null;
+
+    const commuteRows = metrics.filter((m) => typeof m.avgCommuteMinutes === "number");
+    const commuteWeight = commuteRows.reduce((a, m) => a + m.count, 0);
+    const avgCommuteMinutes =
+      commuteWeight > 0
+        ? Math.round(commuteRows.reduce((a, m) => a + (m.avgCommuteMinutes ?? 0) * m.count, 0) / commuteWeight)
+        : null;
+
+    const unfurnRows = metrics.filter((m) => typeof m.unfurnishedPct === "number");
+    const unfurnWeight = unfurnRows.reduce((a, m) => a + m.count, 0);
+    const unfurnishedPct =
+      unfurnWeight > 0
+        ? Math.round(unfurnRows.reduce((a, m) => a + (m.unfurnishedPct ?? 0) * m.count, 0) / unfurnWeight)
+        : null;
+
     return {
       totalCount,
-      avgMonthly: Math.round(weightedMonthlySum / totalCount),
+      avgMonthly,
       avgPerM2:
         totalAreaSum > 0 ? Math.round(weightedMonthlySum / totalAreaSum) : 0,
+      avgCondoFee,
+      condoPct: avgCondoFee !== null && avgMonthly > 0 ? Math.round((avgCondoFee / avgMonthly) * 100) : null,
+      avgAreaM2: Math.round(totalAreaSum / totalCount),
+      avgCommuteMinutes,
+      unfurnishedPct,
     };
   }, [metrics]);
 
@@ -77,15 +123,47 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
     copy.sort((a, b) => {
       if (sortBy === "avg_asc") return a.avgMonthly - b.avgMonthly;
       if (sortBy === "avg_desc") return b.avgMonthly - a.avgMonthly;
+      if (sortBy === "median_asc") return a.medianMonthly - b.medianMonthly;
       if (sortBy === "pm2_asc") return a.avgPerM2 - b.avgPerM2;
+      if (sortBy === "condo_asc") {
+        const av = a.avgCondoFee ?? Number.POSITIVE_INFINITY;
+        const bv = b.avgCondoFee ?? Number.POSITIVE_INFINITY;
+        return av - bv || a.avgMonthly - b.avgMonthly;
+      }
+      if (sortBy === "score_desc") {
+        const av = a.avgScore ?? -1;
+        const bv = b.avgScore ?? -1;
+        return bv - av || a.avgMonthly - b.avgMonthly;
+      }
+      if (sortBy === "commute_asc") {
+        const av = a.avgCommuteMinutes ?? Number.POSITIVE_INFINITY;
+        const bv = b.avgCommuteMinutes ?? Number.POSITIVE_INFINITY;
+        return av - bv || a.avgMonthly - b.avgMonthly;
+      }
+      if (sortBy === "rank_desc") {
+        const av = getRank(a.key, a.cityCode, a.neighborhood)?.score ?? -1;
+        const bv = getRank(b.key, b.cityCode, b.neighborhood)?.score ?? -1;
+        return bv - av || a.avgMonthly - b.avgMonthly;
+      }
       return b.count - a.count || a.avgMonthly - b.avgMonthly;
     });
     return copy;
-  }, [metrics, sortBy]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metrics, sortBy, rankingByKey]);
 
   if (activeTab !== "metrics") return null;
 
-  const maxAvg = Math.max(1, ...metrics.map((m) => m.avgMonthly));
+  const getBarValue = (m: NeighborhoodPriceMetric): number => {
+    if (sortBy === "pm2_asc") return m.avgPerM2;
+    if (sortBy === "median_asc") return m.medianMonthly;
+    if (sortBy === "condo_asc") return m.avgCondoFee ?? 0;
+    if (sortBy === "score_desc") return m.avgScore ?? 0;
+    if (sortBy === "commute_asc") return m.avgCommuteMinutes ?? 0;
+    if (sortBy === "rank_desc") return getRank(m.key, m.cityCode, m.neighborhood)?.score ?? 0;
+    if (sortBy === "count_desc") return m.count;
+    return m.avgMonthly;
+  };
+  const maxBarValue = Math.max(1, ...metrics.map(getBarValue));
   const compared = sorted.filter((m) => selectedKeys.includes(m.key));
   const toggleCompare = (key: string) =>
     setSelectedKeys((prev) =>
@@ -110,7 +188,7 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
             </span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Preço médio considerando todo o conjunto filtrado. Clique nos bairros para comparar lado a lado.
+            Preço, condomínio, deslocamento e perfil considerando todo o conjunto filtrado. Clique nos bairros para comparar lado a lado.
           </p>
         </div>
 
@@ -119,7 +197,12 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
             [
               ["avg_asc", "Menor média"],
               ["avg_desc", "Maior média"],
+              ["median_asc", "Menor mediana"],
               ["pm2_asc", "Menor R$/m²"],
+              ["condo_asc", "Menor cond."],
+              ["score_desc", "Melhor nota"],
+              ["rank_desc", "Ranking bairro"],
+              ["commute_asc", "Mais perto"],
               ["count_desc", "Mais anúncios"],
             ] as const
           ).map(([id, label]) => (
@@ -140,7 +223,7 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <div className="rounded-lg border bg-background/60 p-3">
           <p className="text-[11px] text-muted-foreground">Anúncios analisados</p>
           <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
@@ -164,6 +247,34 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
           <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
             {summary.totalCount > 0 ? `${fmtBRL(summary.avgPerM2)}/m²` : "—"}
           </p>
+        </div>
+        <div className="rounded-lg border bg-background/60 p-3">
+          <p className="text-[11px] text-muted-foreground">Condomínio médio</p>
+          <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
+            {summary.avgCondoFee !== null ? fmtBRL(summary.avgCondoFee) : "—"}
+          </p>
+          {summary.condoPct !== null && (
+            <p className="text-[10px] tabular-nums text-muted-foreground">
+              {summary.condoPct}% do pacote
+            </p>
+          )}
+        </div>
+        <div className="rounded-lg border bg-background/60 p-3">
+          <p className="text-[11px] text-muted-foreground">
+            {summary.unfurnishedPct !== null ? "Sem mobília" : "Área média"}
+          </p>
+          <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
+            {summary.unfurnishedPct !== null
+              ? `${summary.unfurnishedPct}%`
+              : summary.totalCount > 0
+                ? `${summary.avgAreaM2} m²`
+                : "—"}
+          </p>
+          {summary.avgCommuteMinutes !== null && (
+            <p className="text-[10px] tabular-nums text-muted-foreground">
+              ~{summary.avgCommuteMinutes} min até o Nu
+            </p>
+          )}
         </div>
       </div>
 
@@ -233,13 +344,46 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                       ? "Igual à média geral"
                       : `${diff > 0 ? "+" : ""}${fmtBRL(diff)} (${diffPct > 0 ? "+" : ""}${diffPct}%) vs média`}
                   </p>
-                  <div className="grid grid-cols-2 gap-1.5 border-t pt-2 text-[11px] tabular-nums text-muted-foreground">
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 border-t pt-2 text-[11px] tabular-nums text-muted-foreground">
                     <span>Mediana: {fmtBRL(row.medianMonthly)}</span>
-                    <span>R$/m²: {fmtBRL(row.avgPerM2)}</span>
+                    <span>R$/m²: {fmtBRL(row.avgPerM2)}{row.medianPerM2 ? ` (med ${fmtBRL(row.medianPerM2)})` : ""}</span>
                     <span>
-                      Faixa: {fmtBRL(row.minMonthly)}–{fmtBRL(row.maxMonthly)}
+                      P25–P75:{" "}
+                      {row.p25Monthly !== undefined && row.p75Monthly !== undefined
+                        ? `${fmtBRL(row.p25Monthly)}–${fmtBRL(row.p75Monthly)}`
+                        : `${fmtBRL(row.minMonthly)}–${fmtBRL(row.maxMonthly)}`}
                     </span>
                     <span>Área média: {row.avgAreaM2} m²</span>
+                    {row.avgCondoFee !== undefined && (
+                      <span>
+                        Cond.: {fmtBRL(row.avgCondoFee)}
+                        {row.condoPct !== undefined ? ` (${row.condoPct}%)` : ""}
+                      </span>
+                    )}
+                    {row.avgRent !== undefined && (
+                      <span>Aluguel: {fmtBRL(row.avgRent)}</span>
+                    )}
+                    {row.avgIptu !== undefined && (
+                      <span>IPTU: {fmtBRL(row.avgIptu)}</span>
+                    )}
+                    {row.avgScore != null && (
+                      <span>Nota média: {row.avgScore.toFixed(1)}</span>
+                    )}
+                    {row.avgCommuteMinutes != null && (
+                      <span>Nu BH: ~{row.avgCommuteMinutes} min</span>
+                    )}
+                    {row.unfurnishedPct != null && (
+                      <span>Sem mobília: {row.unfurnishedPct}%</span>
+                    )}
+                    {row.withParkingPct != null && (
+                      <span>Com vaga: {row.withParkingPct}%</span>
+                    )}
+                    {row.avgBedrooms != null && (
+                      <span>Quartos: {row.avgBedrooms}</span>
+                    )}
+                    <span className="col-span-2 text-[10px] opacity-80">
+                      Faixa total: {fmtBRL(row.minMonthly)}–{fmtBRL(row.maxMonthly)}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -266,7 +410,7 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
       ) : (
         <div className="divide-y rounded-lg border bg-background/40">
           {sorted.map((row) => {
-            const pct = Math.max(4, Math.round((row.avgMonthly / maxAvg) * 100));
+            const pct = Math.max(4, Math.round((getBarValue(row) / maxBarValue) * 100));
             const isSelected = selectedKeys.includes(row.key);
             return (
               <button
@@ -277,7 +421,7 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                   isSelected ? "bg-secondary/70" : "hover:bg-secondary/40"
                 }`}
               >
-                <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-56">
+                <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-64">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-xs font-semibold text-foreground">
                       {row.neighborhood}
@@ -294,9 +438,21 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                       ) : null;
                     })()}
                   </div>
-                  <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                    {row.count}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-muted-foreground tabular-nums">
+                    {row.avgCommuteMinutes != null && (
+                      <span title="Tempo médio até o Nu BH" className="hidden rounded bg-secondary/70 px-1 py-0.5 md:inline">
+                        {row.avgCommuteMinutes}m
+                      </span>
+                    )}
+                    {row.unfurnishedPct != null && (
+                      <span title="% sem mobília" className="hidden rounded bg-secondary/70 px-1 py-0.5 lg:inline">
+                        {row.unfurnishedPct}% s/m
+                      </span>
+                    )}
+                    <span className="rounded bg-secondary px-1.5 py-0.5">
+                      {row.count}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex flex-1 items-center gap-3">
@@ -308,12 +464,34 @@ export function NeighborhoodMetricsTab({ ctl }: { ctl: PortalController }) {
                       }`}
                     />
                   </div>
-                  <div className="w-28 shrink-0 text-right font-mono tabular-nums">
+                  <div className="w-32 shrink-0 text-right font-mono tabular-nums">
                     <p className="text-xs font-bold text-foreground">
-                      {fmtBRL(row.avgMonthly)}
+                      {sortBy === "pm2_asc"
+                        ? `${fmtBRL(row.avgPerM2)}/m²`
+                        : sortBy === "median_asc"
+                          ? fmtBRL(row.medianMonthly)
+                          : sortBy === "condo_asc"
+                            ? row.avgCondoFee !== undefined
+                              ? fmtBRL(row.avgCondoFee)
+                              : "—"
+                            : sortBy === "score_desc"
+                              ? row.avgScore != null
+                                ? `${row.avgScore.toFixed(1)} pts`
+                                : "—"
+                              : sortBy === "commute_asc"
+                                ? row.avgCommuteMinutes != null
+                                  ? `~${row.avgCommuteMinutes} min`
+                                  : "—"
+                                : fmtBRL(row.avgMonthly)}
                     </p>
                     <p className="text-[10px] text-muted-foreground">
-                      {fmtBRL(row.avgPerM2)}/m²
+                      {sortBy === "pm2_asc"
+                        ? `med ${fmtBRL(row.medianPerM2 ?? row.avgPerM2)}/m²`
+                        : sortBy === "condo_asc" && row.condoPct !== undefined
+                          ? `${row.condoPct}% do pacote`
+                          : sortBy === "score_desc"
+                            ? fmtBRL(row.avgMonthly)
+                            : `${fmtBRL(row.avgPerM2)}/m²`}
                     </p>
                   </div>
                 </div>
