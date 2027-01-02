@@ -22,13 +22,6 @@ export {
 } from "@/components/portal/constants";
 export * from "@/lib/property-filters";
 
-const PropertyChatDrawer = dynamic(
-  () =>
-    import("@/components/property-chat-drawer").then(
-      (m) => m.PropertyChatDrawer,
-    ),
-  { ssr: false },
-);
 const PropertyPhotoGalleryModal = dynamic(
   () =>
     import("@/components/property-photo-gallery-modal").then(
@@ -41,25 +34,10 @@ export function HousingPortal(props: HousingPortalProps) {
   const ctl = usePortalController(props);
   const {
     activeTab,
-    chatScrollTargetKey,
-    clearChatHistory,
-    deletePropertyQuestion,
     favoriteKeys,
-    filteredTotal,
-    focusCardInList,
     galleryState,
-    handleConsumeChatScrollTarget,
-    handleSelectChatThread,
-    isSubmittingChatQuestion,
-    pinnedChatProperty,
-    pinnedChatPropertyKey,
-    qaItems,
     setExtraPhotosByKey,
     setGalleryState,
-    setPinnedChatPropertyKey,
-    setShowChatDrawer,
-    showChatDrawer,
-    submitChatQuestion,
     toggleFavorite,
     upsertBoundedRecord,
   } = ctl;
@@ -101,25 +79,6 @@ export function HousingPortal(props: HousingPortalProps) {
           />
         )}
 
-        <PropertyChatDrawer
-          open={showChatDrawer}
-          onOpenChange={setShowChatDrawer}
-          qaItems={qaItems}
-          activeThreadKey={pinnedChatPropertyKey}
-          pinnedProperty={pinnedChatProperty}
-          onSelectThread={handleSelectChatThread}
-          onFocusProperty={(propertyKey) => {
-            setPinnedChatPropertyKey(propertyKey);
-            focusCardInList(propertyKey);
-          }}
-          onSubmitQuestion={submitChatQuestion}
-          onDeleteQuestion={deletePropertyQuestion}
-          onClearHistory={clearChatHistory}
-          isSubmitting={isSubmittingChatQuestion}
-          scrollTargetPropertyKey={chatScrollTargetKey}
-          onConsumeScrollTarget={handleConsumeChatScrollTarget}
-          filteredCount={filteredTotal}
-        />
       </div>
     </FilterStoreContext.Provider>
   );

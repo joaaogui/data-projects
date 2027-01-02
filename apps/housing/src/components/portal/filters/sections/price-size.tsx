@@ -46,7 +46,7 @@ export function PriceSizeSection({ ctx }: { ctx: SectionContext }) {
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-5 gap-1 rounded-lg bg-secondary/70 p-0.5">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-secondary/70 p-0.5">
           {[
             {
               id: "any",
@@ -72,7 +72,7 @@ export function PriceSizeSection({ ctx }: { ctx: SectionContext }) {
               type="button"
               aria-pressed={opt.active}
               onClick={opt.onClick}
-              className={`inline-flex h-7 items-center justify-center rounded-md px-1.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+              className={`inline-flex h-7 flex-1 min-w-fit items-center justify-center rounded-md px-2 text-[11px] font-medium whitespace-nowrap transition-colors ${
                 opt.active
                   ? "bg-primary text-primary-foreground shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"

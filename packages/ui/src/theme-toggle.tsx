@@ -38,6 +38,8 @@ export function ThemeToggle({ iconClassName }: Readonly<ThemeToggleProps> = {}) 
   if (isDark === null) {
     return (
       <Button variant="ghost" size="icon" className="h-9 w-9">
+        <Moon className={cn("h-5 w-5 dark:hidden transition-all", iconClassName)} />
+        <Sun className={cn("hidden h-5 w-5 dark:block transition-all", iconClassName || "text-yellow-500")} />
         <span className="sr-only">Toggle theme</span>
       </Button>
     );

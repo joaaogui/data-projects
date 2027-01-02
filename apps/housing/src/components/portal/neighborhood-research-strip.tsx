@@ -89,11 +89,11 @@ export function NeighborhoodResearchStrip({
           </span>
         )}
         {(summary.highlight || summary.redFlag) && (
-          <span className="flex w-full min-w-0 items-center gap-1 @xl:w-auto @xl:flex-1">
+          <span className="flex w-full min-w-0 flex-wrap items-center gap-1 @xl:w-auto @xl:flex-1">
             {summary.highlight && (
               <span
                 title={summary.highlight}
-                className="min-w-0 flex-1 basis-0 truncate rounded border border-emerald-600/30 bg-emerald-500/12 px-1.5 py-0.5 text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-200"
+                className="min-w-0 rounded border border-emerald-600/30 bg-emerald-500/12 px-1.5 py-0.5 leading-snug text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-200"
               >
                 {summary.highlight}
               </span>
@@ -101,7 +101,7 @@ export function NeighborhoodResearchStrip({
             {summary.redFlag && (
               <span
                 title={summary.redFlag}
-                className="min-w-0 flex-1 basis-0 truncate rounded border border-rose-600/30 bg-rose-500/12 px-1.5 py-0.5 text-rose-800 dark:border-rose-400/30 dark:text-rose-200"
+                className="min-w-0 rounded border border-rose-600/30 bg-rose-500/12 px-1.5 py-0.5 leading-snug text-rose-800 dark:border-rose-400/30 dark:text-rose-200"
               >
                 {summary.redFlag}
               </span>

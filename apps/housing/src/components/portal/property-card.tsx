@@ -2,7 +2,6 @@
 
 import { memo, type Dispatch, type SetStateAction } from "react";
 
-import { isAwaitingDetailedAnswer, toPlainPreview } from "@/lib/chat-text";
 import { formatWeekday9amCommute } from "@/lib/commute-format";
 import {
   getThumbPhotoUrl,
@@ -15,7 +14,6 @@ import {
   ExternalLink,
   Images,
   MapPin,
-  MessageSquarePlus,
   Sparkles,
 } from "lucide-react";
 
@@ -27,7 +25,7 @@ import {
 import { NeighborhoodResearchStrip } from "@/components/portal/neighborhood-research-strip";
 
 import type { PropertyCardDTO } from "@/lib/property-query";
-import type { PropertyQuestionItem, SamplePhoto } from "@/types/housing";
+import type { SamplePhoto } from "@/types/housing";
 
 export interface PropertyCardProps {
   prop: PropertyCardDTO;
@@ -36,12 +34,10 @@ export interface PropertyCardProps {
   isMapHighlighted: boolean;
   isNearViewport: boolean;
   isSelectedOnMap: boolean;
-  isPinnedInChat: boolean;
   isFav: boolean;
   viewMode: "split" | "list" | "map";
   extraPhotos: SamplePhoto[] | undefined;
   extraDescription: string | undefined;
-  qaList: PropertyQuestionItem[];
   setExpandedId: Dispatch<SetStateAction<string | null>>;
   setHoveredPropertyKey: Dispatch<SetStateAction<string | null>>;
   setSelectedMapPropertyKey: Dispatch<SetStateAction<string | null>>;
@@ -50,7 +46,6 @@ export interface PropertyCardProps {
     SetStateAction<{ property: EvaluatedProperty; initialIndex: number } | null>
   >;
   toggleFavorite: (key: string) => void;
-  openChatForProperty: (key: string, scrollToMessages?: boolean) => void;
 }
 
 export const PropertyCard = memo(function PropertyCard({
@@ -60,19 +55,16 @@ export const PropertyCard = memo(function PropertyCard({
   isMapHighlighted,
   isNearViewport,
   isSelectedOnMap,
-  isPinnedInChat,
   isFav,
   viewMode,
   extraPhotos,
   extraDescription,
-  qaList,
   setExpandedId,
   setHoveredPropertyKey,
   setSelectedMapPropertyKey,
   setViewMode,
   setGalleryState,
   toggleFavorite,
-  openChatForProperty,
 }: PropertyCardProps) {
   const key = `${prop.provider}:${prop.id}`;
   const safeCardDomId = `property-card-${key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
@@ -237,7 +229,7 @@ export const PropertyCard = memo(function PropertyCard({
     `Pacote total: R$ ${totalPerM2}/m² (Aluguel: R$ ${rentPerM2}/m²)`,
     `Condomínio: ${condoPct}% do pacote mensal (R$ ${condoPerM2}/m²)`,
   ];
-  if (otherFees > 0) {
+  if (Number.isFinite(otherFees) && otherFees > 0) {
     priceTooltipLines.push(
       `Taxas / seguro incêndio: R$ ${otherFees.toLocaleString("pt-BR")}/mês`,
     );
@@ -541,50 +533,6 @@ export const PropertyCard = memo(function PropertyCard({
               <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span className="hidden sm:inline">Mapa</span>
             </button>
-            {(() => {
-              const count = qaList.length;
-              const lastQa = qaList.at(-1);
-              const isPending = qaList.some(
-                (q) => q.status === "pending" || isAwaitingDetailedAnswer(q),
-              );
-              const title = lastQa
-                ? `${lastQa.question}${lastQa.answer ? ` — ${toPlainPreview(lastQa.answer, 140)}` : " (analisando…)"}`
-                : "Perguntar sobre este imóvel no Assistente";
-              return (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openChatForProperty(key, count > 0);
-                  }}
-                  title={title}
-                  aria-label={
-                    count > 0
-                      ? `Abrir conversa deste imóvel (${count} ${count === 1 ? "mensagem" : "mensagens"})`
-                      : "Perguntar sobre este imóvel"
-                  }
-                  className={`relative inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5 ${
-                    isPinnedInChat || count > 0
-                      ? "border-foreground/30 bg-secondary text-foreground"
-                      : "bg-background hover:bg-secondary"
-                  }`}
-                >
-                  <MessageSquarePlus className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span className="truncate">Perguntar</span>
-                  {count > 0 && (
-                    <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-foreground px-1 font-mono text-[10px] font-bold leading-none text-background">
-                      {count}
-                    </span>
-                  )}
-                  {isPending && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-card bg-amber-500 animate-pulse"
-                    />
-                  )}
-                </button>
-              );
-            })()}
             {prop.alsoListedOn &&
               prop.alsoListedOn.length > 0 &&
               !prop.cardTags.warningTags.some((t) =>
@@ -616,7 +564,7 @@ export const PropertyCard = memo(function PropertyCard({
               <span
                 role="tooltip"
                 data-testid="price-metrics-tooltip"
-                className="pointer-events-none invisible absolute left-0 top-full z-30 mt-1.5 w-72 rounded-lg border bg-popover p-2.5 text-left font-sans text-[11px] font-normal text-popover-foreground opacity-0 shadow-lg transition-opacity group-hover/price:visible group-hover/price:opacity-100 group-focus-within/price:visible group-focus-within/price:opacity-100 group-focus/price:visible group-focus/price:opacity-100 md:left-auto md:right-0"
+                className="pointer-events-none invisible absolute bottom-full left-0 z-50 mb-1.5 w-72 rounded-lg border bg-popover p-2.5 text-left font-sans text-[11px] font-normal text-popover-foreground opacity-0 shadow-lg transition-opacity group-hover/price:visible group-hover/price:opacity-100 group-focus-within/price:visible group-focus-within/price:opacity-100 group-focus/price:visible group-focus/price:opacity-100 md:left-auto md:right-0"
               >
                 {priceTooltipLines.map((line) => (
                   <span

@@ -545,7 +545,7 @@ export function PropertyCardPhotoShowcase({
     const secondaryPhoto = photos[secondaryIdx]!;
 
     return (
-      <div className={`relative grid h-52 shrink-0 grid-cols-12 gap-1.5 overflow-hidden rounded-xl border bg-muted/40 p-0 select-none sm:h-56 sm:p-1 ${widthClasses}`}>
+      <div className={`relative grid h-52 shrink-0 grid-cols-12 grid-rows-1 gap-1.5 overflow-hidden rounded-xl border bg-muted/40 p-0 select-none sm:h-56 sm:p-1 md:h-60 ${widthClasses}`}>
         {rankOverlay}
         {favoriteOverlay}
 
@@ -562,7 +562,7 @@ export function PropertyCardPhotoShowcase({
               onOpenGallery(safeMainIdx);
             }
           }}
-          className="group relative col-span-12 sm:col-span-7 h-full cursor-zoom-in overflow-hidden rounded-xl sm:rounded-lg bg-muted"
+          className="group relative col-span-12 sm:col-span-7 h-full min-h-0 cursor-zoom-in overflow-hidden rounded-xl sm:rounded-lg bg-muted"
         >
           <img
             key={mainPhoto.url}
@@ -614,7 +614,7 @@ export function PropertyCardPhotoShowcase({
               onOpenGallery(secondaryIdx);
             }
           }}
-          className="group relative hidden sm:block sm:col-span-5 h-full cursor-zoom-in overflow-hidden rounded-lg bg-muted"
+          className="group relative hidden sm:block sm:col-span-5 h-full min-h-0 cursor-zoom-in overflow-hidden rounded-lg bg-muted"
         >
           <img
             key={secondaryPhoto.url}
@@ -649,7 +649,7 @@ export function PropertyCardPhotoShowcase({
   const extraPhotosCount = Math.max(0, totalAvailablePhotos - 3);
 
   return (
-    <div className={`relative grid h-52 shrink-0 grid-cols-12 gap-1.5 overflow-hidden rounded-xl border bg-muted/40 p-0 select-none sm:h-56 sm:p-1 md:h-60 ${widthClasses}`}>
+    <div className={`relative grid h-52 shrink-0 grid-cols-12 grid-rows-1 gap-1.5 overflow-hidden rounded-xl border bg-muted/40 p-0 select-none sm:h-56 sm:p-1 md:h-60 ${widthClasses}`}>
       {rankOverlay}
       {favoriteOverlay}
 
@@ -666,7 +666,7 @@ export function PropertyCardPhotoShowcase({
             onOpenGallery(safeMainIdx);
           }
         }}
-        className="group relative col-span-12 sm:col-span-8 h-full cursor-zoom-in overflow-hidden rounded-xl sm:rounded-lg bg-muted"
+        className="group relative col-span-12 sm:col-span-8 h-full min-h-0 cursor-zoom-in overflow-hidden rounded-xl sm:rounded-lg bg-muted"
       >
         <img
           key={mainPhoto.url}
@@ -717,7 +717,7 @@ export function PropertyCardPhotoShowcase({
       </div>
 
       {/* Right Stacked Secondary Photos (~34% width, hidden on < sm so thumbnails never crowd on mobile) */}
-      <div className="hidden sm:grid sm:col-span-4 h-full grid-rows-2 gap-1.5">
+      <div className="hidden sm:grid sm:col-span-4 h-full min-h-0 grid-rows-2 gap-1.5">
         {/* Top-Right Photo */}
         <div
           role="button"
@@ -731,7 +731,7 @@ export function PropertyCardPhotoShowcase({
               onOpenGallery(secondIdx);
             }
           }}
-          className="group relative h-full w-full cursor-zoom-in overflow-hidden rounded-lg bg-muted"
+          className="group relative h-full min-h-0 w-full cursor-zoom-in overflow-hidden rounded-lg bg-muted"
         >
           <img
             key={secondPhoto.url}
@@ -765,7 +765,7 @@ export function PropertyCardPhotoShowcase({
               onOpenGallery(thirdIdx);
             }
           }}
-          className="group relative h-full w-full cursor-zoom-in overflow-hidden rounded-lg bg-muted"
+          className="group relative h-full min-h-0 w-full cursor-zoom-in overflow-hidden rounded-lg bg-muted"
         >
           <img
             key={thirdPhoto.url}

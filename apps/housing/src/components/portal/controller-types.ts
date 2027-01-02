@@ -11,8 +11,6 @@ import type { SharedUserPreferences } from "@/types/housing";
 export const MAX_CLIENT_QUERY_CACHE_ENTRIES = 24;
 export const PREFERENCES_SAVE_DEBOUNCE_MS = 800;
 export const WEIGHTS_QUERY_DEBOUNCE_MS = 250;
-/** Ignore pushed QA snapshots briefly after a local optimistic change so it isn't undone. */
-export const QA_PUSH_MUTATION_GRACE_MS = 1500;
 export const MAX_DETAILS_CACHE_ENTRIES = 40;
 export const EMPTY_BENCHMARK_STATS = buildBenchmarkStats([]);
 export const EMPTY_DETAILS_MAP = new Map<string, PropertyCardDTO>();

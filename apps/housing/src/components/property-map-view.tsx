@@ -22,7 +22,6 @@ import {
   handleImgError,
 } from "@/components/property-photo-showcase";
 import { bhPlaces, brands, closestPlaces } from "@/lib/bh-places";
-import { HIDDEN_BY_DEFAULT_CITIES, isCityVisible } from "@/lib/city-config";
 import {
   ALL_NUBANK_HUB_LOCATIONS,
   NUBANK_HUBS,
@@ -519,10 +518,14 @@ export function PropertyMapView({
     propertyMarkersMapRef.current.clear();
 
     // 1. Render Nubank Office HQ Beacons + 2.5km Commute Radius Rings
-    // Hidden-by-default cities (SP, BSB) only get a hub (and rings) while their listings are on the map.
-    const presentCities = [...new Set(resolvedItems.map((it) => it.prop.cityCode))];
+    // Only show hubs for cities that actually have listings on the map (or the selected city).
+    const presentCities = new Set(resolvedItems.map((it) => it.prop.cityCode));
     const activeHubs = [...ALL_NUBANK_HUB_LOCATIONS, NUBANK_HUBS.BSB].filter((h) =>
-      isCityVisible(h.cityCode, presentCities),
+      selectedCity === "ALL"
+        ? presentCities.size === 0
+          ? h.cityCode === "BH"
+          : presentCities.has(h.cityCode)
+        : h.cityCode === selectedCity,
     );
 
     for (const hub of activeHubs) {
@@ -720,7 +723,7 @@ export function PropertyMapView({
       propertyMarkersMapRef.current.set(key, { marker, point: item });
     }
     prevActiveKeyRef.current = currentActiveKey;
-  }, [leafletReady, resolvedItems, favoriteSet, showBhPlaces, layers]);
+  }, [leafletReady, resolvedItems, favoriteSet, showBhPlaces, layers, selectedCity]);
 
   // Effect 2: O(1) hover/selection highlighting & connector line update without rebuilding all markers
   useEffect(() => {
@@ -800,7 +803,7 @@ export function PropertyMapView({
           {(["BH", "RJ", "CP", "SP", "BSB"] as const)
             .filter((c) =>
               selectedCity === "ALL"
-                ? !HIDDEN_BY_DEFAULT_CITIES.includes(c) || cityCounts[c] > 0
+                ? cityCounts[c] > 0
                 : c === selectedCity,
             )
             .map((c) => {
@@ -834,7 +837,7 @@ export function PropertyMapView({
               <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md border bg-background px-2 py-1 sm:py-0.5 text-[10px] font-semibold text-foreground hover:bg-secondary whitespace-nowrap">
                 Camadas
               </summary>
-              <div className="absolute left-0 top-full z-[1100] mt-1 flex w-44 flex-col gap-1.5 rounded-lg border bg-card p-2 text-xs shadow-xl">
+              <div className="absolute left-0 top-full z-[1200] mt-1 flex max-h-56 w-40 flex-col gap-1 overflow-y-auto rounded-lg border bg-card p-1.5 text-xs shadow-xl">
                 {brands.map((brand) => {
                   const active = layers[brand];
                   return (
@@ -976,6 +979,12 @@ export function PropertyMapView({
         }}
       >
         <div ref={mapContainerRef} className="h-full w-full z-10" />
+        {!leafletReady && (
+          <div className="pointer-events-none absolute inset-0 z-15 flex flex-col items-center justify-center gap-2 bg-muted/60 text-xs font-medium text-muted-foreground backdrop-blur-xs">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <span>Carregando mapa…</span>
+          </div>
+        )}
 
         {/* Ultra-Compact Floating Key Pill (Top-Right) */}
         <div className="pointer-events-none absolute right-2 top-2 z-20 hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/80 px-2.5 py-0.5 text-[9.5px] font-medium text-white shadow-lg backdrop-blur-md">

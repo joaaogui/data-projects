@@ -153,46 +153,6 @@ function makeProperty(overrides: Partial<PropertyCardDTO> = {}): PropertyCardDTO
   };
 }
 
-function makeQaItem(
-  overrides: Partial<PropertyQuestionItem> = {},
-): PropertyQuestionItem {
-  return {
-    id: "qa-1",
-    propertyKey: KEY,
-    question: "Vale a pena?",
-    status: "answered",
-    answer: "Sim, vale pelo custo-benefício.",
-    createdAt: "2026-10-01T10:00:00.000Z",
-    answeredAt: "2026-10-01T10:01:00.000Z",
-    propertySnapshot: {
-      title: "Apartamento 1",
-      neighborhood: "Funcionários",
-      cityCode: "BH",
-      street: "Rua de Teste",
-      streetNumber: "100",
-      condominiumName: null,
-      totalMonthly: 3100,
-      rent: 2500,
-      condoFee: 500,
-      iptu: 100,
-      areaM2: 60,
-      bedrooms: 2,
-      bathrooms: 1,
-      parkingSpaces: 1,
-      floor: 5,
-      floorLabel: "5º andar",
-      furnished: false,
-      modernityScore: 80,
-      finalScore: 88.5,
-      overallRank: 1,
-      url: "https://example.com/imovel/1",
-      shortJustification: "Bom imóvel",
-      description: "Descrição curta",
-    },
-    ...overrides,
-  };
-}
-
 function buildProps(overrides: Partial<PropertyCardProps> = {}): PropertyCardProps {
   return {
     prop: makeProperty(),
@@ -201,19 +161,16 @@ function buildProps(overrides: Partial<PropertyCardProps> = {}): PropertyCardPro
     isMapHighlighted: false,
     isNearViewport: true,
     isSelectedOnMap: false,
-    isPinnedInChat: false,
     isFav: false,
     viewMode: "list",
     extraPhotos: undefined,
     extraDescription: undefined,
-    qaList: [],
     setExpandedId: vi.fn(),
     setHoveredPropertyKey: vi.fn(),
     setSelectedMapPropertyKey: vi.fn(),
     setViewMode: vi.fn(),
     setGalleryState: vi.fn(),
     toggleFavorite: vi.fn(),
-    openChatForProperty: vi.fn(),
     ...overrides,
   };
 }
@@ -377,7 +334,6 @@ describe("PropertyCard — card states", () => {
   it("shows condominium, furnished and favorited states", () => {
     const props = buildProps({
       isFav: true,
-      isPinnedInChat: true,
       prop: makeProperty({
         condominiumName: "Ed. Horizonte",
         furnitureTier: "FULLY_FURNISHED",
@@ -427,7 +383,7 @@ describe("PropertyCard — neighbourhood research strip", () => {
 });
 
 describe("PropertyCard — actions", () => {
-  it("wires favorite, map, chat, gallery and expand actions without expanding", () => {
+  it("wires favorite, map, gallery and expand actions without expanding", () => {
     const props = buildProps();
     const { container } = render(<PropertyCard {...props} />);
 
@@ -444,9 +400,6 @@ describe("PropertyCard — actions", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ver no mapa/ }));
     expect(props.setViewMode).toHaveBeenCalledWith("split");
     expect(props.setSelectedMapPropertyKey).toHaveBeenCalledWith(KEY);
-
-    fireEvent.click(screen.getByRole("button", { name: /Perguntar/ }));
-    expect(props.openChatForProperty).toHaveBeenCalledWith(KEY, false);
 
     // All action buttons stop propagation: the card itself never expanded.
     expect(props.setExpandedId).not.toHaveBeenCalled();
@@ -484,50 +437,6 @@ describe("PropertyCard — actions", () => {
     // expanded card's article toggles it closed.
     fireEvent.click(article);
     expect(props.setExpandedId).toHaveBeenCalledWith(null);
-  });
-
-  it("folds the chat thread into the Perguntar button and opens the thread on click", () => {
-    const props = buildProps({ qaList: [makeQaItem()] });
-    render(<PropertyCard {...props} />);
-
-    // The full-width chat strip is gone (10e9cac): no "Ver N msg" badge.
-    expect(screen.queryByText(/Ver 1 msg no Chat/)).toBeNull();
-    const perguntar = screen.getByRole("button", {
-      name: "Abrir conversa deste imóvel (1 mensagem)",
-    });
-    // Count badge folded into the button, next to the label.
-    expect(perguntar.textContent).toContain("Perguntar");
-    expect(perguntar.textContent).toContain("1");
-    // Last question + answer preview now live in the button tooltip.
-    expect(perguntar.getAttribute("title")).toBe(
-      "Vale a pena? — Sim, vale pelo custo-benefício.",
-    );
-    // An answered thread has no pending (amber pulsing) dot.
-    expect(perguntar.querySelector("span.bg-amber-500")).toBeNull();
-
-    fireEvent.click(perguntar);
-    expect(props.openChatForProperty).toHaveBeenCalledWith(KEY, true);
-    // The button stops propagation: clicking it must not expand the card.
-    expect(props.setExpandedId).not.toHaveBeenCalled();
-  });
-
-  it("flags a pending question with a pulsing dot and an analysing tooltip on Perguntar", () => {
-    const props = buildProps({
-      qaList: [makeQaItem({ status: "pending", answer: null, answeredAt: null })],
-    });
-    render(<PropertyCard {...props} />);
-
-    const perguntar = screen.getByRole("button", {
-      name: "Abrir conversa deste imóvel (1 mensagem)",
-    });
-    expect(perguntar.textContent).toContain("Perguntar");
-    expect(perguntar.textContent).toContain("1");
-    // Pending preview moved to the tooltip: "<question> (analisando…)".
-    expect(perguntar.getAttribute("title")).toBe("Vale a pena? (analisando…)");
-    // Pulsing amber dot marks the pending answer.
-    const dot = perguntar.querySelector("span.bg-amber-500.animate-pulse");
-    expect(dot).toBeTruthy();
-    expect(dot?.getAttribute("aria-hidden")).toBe("true");
   });
 });
 

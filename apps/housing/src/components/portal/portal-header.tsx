@@ -119,10 +119,23 @@ export function PortalHeader({ ctl }: { ctl: PortalController }) {
                   role={stale ? "status" : undefined}
                   aria-label={`${stale ? "Base desatualizada (> 36 h): " : "Base: "}${meta.totalCount.toLocaleString("pt-BR")} imóveis`}
                   title={`Atualizado em ${new Date(meta.updatedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })} · ${meta.totalCount.toLocaleString("pt-BR")} imóveis${recentListingsCount > 0 ? ` (${recentListingsCount} novos)` : ""}`}
-                  className={`inline-flex h-2.5 w-2.5 shrink-0 rounded-full ${
-                    stale ? "bg-amber-500 ring-2 ring-amber-500/25" : "bg-emerald-500 ring-2 ring-emerald-500/25"
-                  }`}
-                />
+                  className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground"
+                >
+                  <span
+                    className={`inline-flex h-2.5 w-2.5 shrink-0 rounded-full ${
+                      stale ? "bg-amber-500 ring-2 ring-amber-500/25" : "bg-emerald-500 ring-2 ring-emerald-500/25"
+                    }`}
+                  />
+                  <span className="truncate tabular-nums">
+                    {new Date(meta.updatedAt).toLocaleString("pt-BR", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "America/Sao_Paulo",
+                    })}
+                  </span>
+                </span>
               )}
             </div>
           </div>

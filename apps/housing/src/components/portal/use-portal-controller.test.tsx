@@ -29,7 +29,6 @@ import {
 } from "@/lib/scoring-engine";
 import type {
   NeighborhoodEntry,
-  PropertyQuestionItem,
   SharedUserPreferences,
 } from "@/types/housing";
 
@@ -230,46 +229,6 @@ function makeProperty(
   };
 }
 
-function makeQaItem(
-  overrides: Partial<PropertyQuestionItem> = {},
-): PropertyQuestionItem {
-  return {
-    id: "qa-1",
-    propertyKey: "quintoandar:1",
-    question: "Vale a pena?",
-    status: "answered",
-    answer: "Sim.",
-    createdAt: new Date().toISOString(),
-    answeredAt: new Date().toISOString(),
-    propertySnapshot: {
-      title: "Apartamento 1",
-      neighborhood: "Funcionários",
-      cityCode: "BH",
-      street: "Rua de Teste",
-      streetNumber: "100",
-      condominiumName: null,
-      totalMonthly: 3100,
-      rent: 2500,
-      condoFee: 500,
-      iptu: 100,
-      areaM2: 60,
-      bedrooms: 2,
-      bathrooms: 1,
-      parkingSpaces: 1,
-      floor: 5,
-      floorLabel: "5º andar",
-      furnished: false,
-      modernityScore: 80,
-      finalScore: 88.5,
-      overallRank: 1,
-      url: "https://example.com/imovel/1",
-      shortJustification: "Bom imóvel",
-      description: "Descrição curta",
-    },
-    ...overrides,
-  };
-}
-
 const P1 = makeProperty("1");
 const P2 = makeProperty("2", { neighborhood: "Savassi", overallRank: 2 });
 const P3 = makeProperty("3", { neighborhood: "Pinheiros", cityCode: "SP", city: "São Paulo" });
@@ -389,8 +348,6 @@ let preferencesPostHandler: Handler = async () =>
     persistedToDb: true,
     preferences: makePrefs({ updatedAt: "2026-10-02T00:00:00.000Z" }),
   });
-let qaGetHandler: Handler = async () => jsonRes({ ok: true, items: [] });
-let qaPostHandler: Handler = async () => jsonRes({ ok: true, items: [] });
 let scrapeStatusHandler: Handler = async () =>
   jsonRes({ jobId: "none", status: "idle" });
 let scrapeRunHandler: Handler = async () =>
@@ -429,8 +386,6 @@ beforeEach(() => {
       persistedToDb: true,
       preferences: makePrefs({ updatedAt: "2026-10-02T00:00:00.000Z" }),
     });
-  qaGetHandler = async () => jsonRes({ ok: true, items: [] });
-  qaPostHandler = async () => jsonRes({ ok: true, items: [] });
   scrapeStatusHandler = async () => jsonRes({ jobId: "none", status: "idle" });
   scrapeRunHandler = async () =>
     jsonRes({ ok: true, status: { jobId: "job-1", status: "idle" } });
@@ -465,8 +420,6 @@ beforeEach(() => {
       if (url === "/api/preferences" && method === "POST") return preferencesPostHandler(body);
       if (url.startsWith("/api/scrape/status")) return scrapeStatusHandler(body);
       if (url.startsWith("/api/scrape/run")) return scrapeRunHandler(body);
-      if (url.startsWith("/api/qa") && method === "POST") return qaPostHandler(body);
-      if (url.startsWith("/api/qa")) return qaGetHandler(body);
       return jsonRes({ ok: true });
     },
   );
@@ -546,9 +499,7 @@ describe("usePortalController — initial state", () => {
     // Mount-time external reads did happen.
     expect(callsTo("/api/preferences", "GET").length).toBeGreaterThanOrEqual(1);
     expect(callsTo("/api/scrape/status", "GET").length).toBeGreaterThanOrEqual(1);
-    expect(callsTo("/api/qa", "GET").length).toBeGreaterThanOrEqual(1);
     expect(result.current.scrapeStatus.status).toBe("idle");
-    expect(result.current.qaItems).toEqual([]);
   });
 
   it("seeds filters, weights and favorites from server preferences", async () => {
@@ -1237,7 +1188,6 @@ describe("usePortalController — filters and presets", () => {
       result.current.setActiveTab("neighborhoods");
       result.current.setShowSlidersDrawer(true);
       result.current.setShowScrapeDrawer(true);
-      result.current.setShowChatDrawer(true);
       result.current.setCustomSearchUrl("https://example.com/search");
       result.current.setGalleryState({ property: P1, initialIndex: 1 });
       result.current.setHoveredPropertyKey("quintoandar:1");
@@ -1248,7 +1198,6 @@ describe("usePortalController — filters and presets", () => {
     expect(result.current.activeTab).toBe("neighborhoods");
     expect(result.current.showSlidersDrawer).toBe(true);
     expect(result.current.showScrapeDrawer).toBe(true);
-    expect(result.current.showChatDrawer).toBe(true);
     expect(result.current.customSearchUrl).toBe("https://example.com/search");
     expect(result.current.galleryState?.initialIndex).toBe(1);
     expect(result.current.galleryState?.property.id).toBe("1");
@@ -1455,177 +1404,6 @@ describe("usePortalController — preferences", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Chat / QA
-// ---------------------------------------------------------------------------
-
-describe("usePortalController — chat and QA", () => {
-  it("loads QA items, groups them by property and flags awaiting detailed answers", async () => {
-    const awaiting = makeQaItem({
-      id: "qa-await",
-      status: "pending",
-      answer: null,
-      answeredAt: null,
-      awaitingDetailedAnswer: true,
-      answerSource: "instant_diagnostic",
-    });
-    const answered = makeQaItem({ id: "qa-done" });
-    const general = makeQaItem({ id: "qa-general", propertyKey: "general" });
-    qaGetHandler = async () => jsonRes({ ok: true, items: [awaiting, answered, general] });
-
-    const { result } = renderPortal(buildProps());
-    await flush(60);
-
-    expect(result.current.qaItems.map((i) => i.id)).toEqual([
-      "qa-await",
-      "qa-done",
-      "qa-general",
-    ]);
-    expect(result.current.qaItemsByPropertyKey.get("quintoandar:1")).toHaveLength(2);
-    expect(result.current.qaItemsByPropertyKey.get("general")).toHaveLength(1);
-    expect(result.current.hasAwaitingDetailedQa).toBe(true);
-  });
-
-  it("opens the chat drawer for a property and manages scroll targets and threads", async () => {
-    const { result } = renderPortal(buildProps());
-    await flush();
-
-    act(() => {
-      result.current.openChatForProperty("quintoandar:1");
-    });
-    expect(result.current.pinnedChatPropertyKey).toBe("quintoandar:1");
-    expect(result.current.showChatDrawer).toBe(true);
-    expect(result.current.chatScrollTargetKey).toBeNull();
-
-    act(() => {
-      result.current.openChatForProperty("quintoandar:2", true);
-    });
-    expect(result.current.chatScrollTargetKey).toBe("quintoandar:2");
-
-    act(() => {
-      result.current.handleConsumeChatScrollTarget();
-      result.current.handleSelectChatThread(null);
-    });
-    expect(result.current.chatScrollTargetKey).toBeNull();
-    expect(result.current.pinnedChatPropertyKey).toBeNull();
-
-    act(() => {
-      result.current.handleSelectChatThread("general");
-    });
-    expect(result.current.pinnedChatPropertyKey).toBe("general");
-    await flush();
-  });
-
-  it("submitChatQuestion ignores blank questions and replaces the optimistic item on success", async () => {
-    const serverItem = makeQaItem({ id: "srv-1", question: "Vale a pena?" });
-    qaPostHandler = async (body) =>
-      body?.action === "ask"
-        ? jsonRes({ ok: true, item: serverItem })
-        : jsonRes({ ok: true, items: [] });
-    const { result } = renderPortal(buildProps());
-    await flush();
-
-    const asksBefore = callsTo("/api/qa", "POST").length;
-    await act(async () => {
-      const out = await result.current.submitChatQuestion({
-        question: "   ",
-        property: null,
-      });
-      expect(out).toBeUndefined();
-    });
-    expect(callsTo("/api/qa", "POST")).toHaveLength(asksBefore);
-
-    let returned: unknown;
-    await act(async () => {
-      returned = await result.current.submitChatQuestion({
-        question: "  Vale a pena? ",
-        property: null,
-      });
-    });
-    expect(returned).toBe(true);
-    expect(result.current.isSubmittingChatQuestion).toBe(false);
-    expect(result.current.qaItems.map((i) => i.id)).toEqual(["srv-1"]);
-    const ask = callsTo("/api/qa", "POST").find((c) => c.body?.action === "ask");
-    expect(ask?.body?.question).toBe("Vale a pena?");
-    expect(ask?.body?.propertyKey).toBe("general");
-  });
-
-  it("submitChatQuestion loads full details for a slim property before asking", async () => {
-    const full = { ...P1, detailsLoaded: true, description: "Descrição completa" };
-    // Key-aware: the real endpoint only returns details for the requested keys.
-    detailsPostHandler = async (body) =>
-      jsonRes({
-        items: (body?.keys as string[] | undefined)?.includes("quintoandar:1")
-          ? [full]
-          : [],
-      });
-    qaPostHandler = async (body) =>
-      body?.action === "ask"
-        ? jsonRes({ ok: true, items: [makeQaItem({ id: "srv-2" })] })
-        : jsonRes({ ok: true, items: [] });
-    const { result } = renderPortal(buildProps());
-    await flush();
-
-    await act(async () => {
-      await result.current.submitChatQuestion({
-        question: "Tem AC?",
-        property: P1,
-      });
-    });
-
-    // The submit-time details call must request exactly this property's key.
-    const detailsCall = callsTo("/api/properties/details", "POST").find((c) =>
-      (c.body?.keys as string[] | undefined)?.includes("quintoandar:1"),
-    );
-    expect(detailsCall?.body?.keys).toEqual(["quintoandar:1"]);
-    const ask = callsTo("/api/qa", "POST").find((c) => c.body?.action === "ask");
-    const snapshot = ask?.body?.propertySnapshot as { title?: string; description?: string } | undefined;
-    expect(snapshot?.title).toBe(P1.title);
-    expect(snapshot?.description).toBe("Descrição completa");
-    expect(result.current.qaItems.map((i) => i.id)).toEqual(["srv-2"]);
-  });
-
-  it("submitChatQuestion removes the optimistic item and rethrows on server errors", async () => {
-    qaPostHandler = async () => jsonRes({ ok: false, error: "Falha QA" });
-    const { result } = renderPortal(buildProps());
-    await flush();
-
-    await act(async () => {
-      await expect(
-        result.current.submitChatQuestion({ question: "Oi?", property: null }),
-      ).rejects.toThrow("Falha QA");
-    });
-    expect(result.current.qaItems).toEqual([]);
-    expect(result.current.isSubmittingChatQuestion).toBe(false);
-  });
-
-  it("deletePropertyQuestion and clearChatHistory update QA state via the API", async () => {
-    const a = makeQaItem({ id: "qa-a" });
-    const b = makeQaItem({ id: "qa-b", propertyKey: "general" });
-    qaGetHandler = async () => jsonRes({ ok: true, items: [a, b] });
-    qaPostHandler = async (body) => {
-      if (body?.action === "delete") return jsonRes({ ok: true, items: [b] });
-      return jsonRes({ ok: true, items: [] });
-    };
-    const { result } = renderPortal(buildProps());
-    await flush(60);
-    expect(result.current.qaItems).toHaveLength(2);
-
-    await act(async () => {
-      await result.current.deletePropertyQuestion("qa-a");
-    });
-    expect(result.current.qaItems.map((i) => i.id)).toEqual(["qa-b"]);
-
-    await act(async () => {
-      await result.current.clearChatHistory();
-    });
-    expect(result.current.qaItems).toEqual([]);
-    const actions = callsTo("/api/qa", "POST").map((c) => c.body?.action);
-    expect(actions).toContain("delete");
-    expect(actions).toContain("clear");
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Scrape jobs
 // ---------------------------------------------------------------------------
 
@@ -1709,7 +1487,7 @@ describe("usePortalController — scrape jobs", () => {
 // ---------------------------------------------------------------------------
 
 describe("usePortalController — details, photos and copy", () => {
-  it("loads full details and extra photos for the expanded property and reuses them for the pinned chat property", async () => {
+  it("loads full details and extra photos for the expanded property", async () => {
     const full = { ...P1, detailsLoaded: true, description: "Descrição completa" };
     detailsPostHandler = async () => jsonRes({ items: [full] });
     const manyPhotos = Array.from({ length: 8 }, (_, i) => ({
@@ -1734,13 +1512,6 @@ describe("usePortalController — details, photos and copy", () => {
     expect(mockedFetchPhotos).toHaveBeenCalledWith(
       expect.objectContaining({ provider: "quintoandar", id: "1" }),
     );
-
-    act(() => {
-      result.current.openChatForProperty("quintoandar:1");
-    });
-    // Pinned property prefers the longer extra-photo set.
-    expect(result.current.pinnedChatProperty?.samplePhotos).toHaveLength(8);
-    await flush();
   });
 
   it("tolerates empty detail responses for unknown expanded keys", async () => {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useScrapeStatus, useSnapshotRefresh } from "./use-scrape-status";
-import { isAwaitingDetailedAnswer } from "@/lib/chat-text";
 import {
   createFilterStore,
   useFilterField,
@@ -63,7 +62,6 @@ import {
 import type {
   CityHubCode,
   EvaluatedProperty,
-  PropertyQuestionItem,
   ScoringWeights,
   ScrapeJobStatus,
   SharedUserPreferences,
@@ -88,7 +86,6 @@ import {
   MAX_CLIENT_QUERY_CACHE_ENTRIES,
   MAX_DETAILS_CACHE_ENTRIES,
   PREFERENCES_SAVE_DEBOUNCE_MS,
-  QA_PUSH_MUTATION_GRACE_MS,
   URL_PUSH_DEBOUNCE_MS,
   WEIGHTS_QUERY_DEBOUNCE_MS,
   postPropertyQuery,
@@ -341,16 +338,6 @@ export function usePortalController({
   const [selectedMapPropertyKey, setSelectedMapPropertyKey] = useState<
     string | null
   >(null);
-  const [qaItems, setQaItems] = useState<PropertyQuestionItem[]>([]);
-  const [showChatDrawer, setShowChatDrawer] = useState<boolean>(false);
-  const [pinnedChatPropertyKey, setPinnedChatPropertyKey] = useState<
-    string | null
-  >(null);
-  const [chatScrollTargetKey, setChatScrollTargetKey] = useState<string | null>(
-    null,
-  );
-  const [isSubmittingChatQuestion, setIsSubmittingChatQuestion] =
-    useState<boolean>(false);
 
   const filteredPropertiesRef = useRef<PropertyCardDTO[]>([]);
   const resetAllFiltersRef = useRef<() => void>(() => {});
@@ -1083,212 +1070,6 @@ export function usePortalController({
   const { scrapeStatus, setScrapeStatus, prevScrapeStatusRef } =
     useScrapeStatus(refreshDatasetFromServer);
 
-  const qaMutationSeqRef = useRef<number>(0);
-  const lastQaMutationAtRef = useRef<number>(0);
-
-  const qaEtagRef = useRef<string | null>(null);
-
-  /** Resolves `true` when new items were applied. */
-  const fetchQaItems = useCallback(async (): Promise<boolean> => {
-    const seqAtStart = qaMutationSeqRef.current;
-    try {
-      const res = await fetch("/api/qa", {
-        cache: "no-store",
-        headers: qaEtagRef.current
-          ? { "If-None-Match": qaEtagRef.current }
-          : undefined,
-      });
-      if (res.status === 304 || !res.ok) return false;
-      const data = (await res.json()) as {
-        ok?: boolean;
-        items?: PropertyQuestionItem[];
-      };
-      if (qaMutationSeqRef.current !== seqAtStart) {
-        return false;
-      }
-      if (Array.isArray(data.items)) {
-        qaEtagRef.current = res.headers.get("ETag");
-        setQaItems(data.items);
-        return true;
-      }
-    } catch {
-      // Ignore polling errors
-    }
-    return false;
-  }, []);
-
-  useEffect(() => {
-    void fetchQaItems();
-  }, [fetchQaItems]);
-
-  const hasAwaitingDetailedQa = useMemo(
-    () => qaItems.some((item) => isAwaitingDetailedAnswer(item)),
-    [qaItems],
-  );
-
-  // While the drawer is open and a Cursor answer is due, listen for server pushes (SSE);
-  // fall back to polling with backoff (3s → 30s) when the stream can't be established.
-  useEffect(() => {
-    if (isSubmittingChatQuestion) return;
-    if (!showChatDrawer || !hasAwaitingDetailedQa) return;
-    let delayMs = 3000;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let cancelled = false;
-    let polling = false;
-    let source: EventSource | null = null;
-    const schedule = () => {
-      if (!polling) return;
-      timer = setTimeout(() => void tick(), delayMs);
-    };
-    const tick = async () => {
-      if (cancelled) return;
-      if (document.visibilityState === "hidden") return;
-      const changed = await fetchQaItems();
-      if (cancelled) return;
-      delayMs = changed ? 3000 : Math.min(Math.round(delayMs * 1.6), 30000);
-      schedule();
-    };
-    const onVisibility = () => {
-      if (!polling || document.visibilityState !== "visible") return;
-      if (timer) clearTimeout(timer);
-      delayMs = 3000;
-      void tick();
-    };
-    const startPolling = () => {
-      if (polling || cancelled) return;
-      polling = true;
-      schedule();
-    };
-    if (typeof EventSource === "undefined") {
-      startPolling();
-    } else {
-      let failuresWithoutData = 0;
-      source = new EventSource("/api/qa?stream=1");
-      source.addEventListener("items", (event) => {
-        failuresWithoutData = 0;
-        if (
-          Date.now() - lastQaMutationAtRef.current <
-          QA_PUSH_MUTATION_GRACE_MS
-        )
-          return;
-        try {
-          const data = JSON.parse((event as MessageEvent<string>).data) as {
-            items?: PropertyQuestionItem[];
-            etag?: string;
-          };
-          if (Array.isArray(data.items)) {
-            qaEtagRef.current = data.etag ?? null;
-            setQaItems(data.items);
-          }
-        } catch {
-          // Ignore malformed events
-        }
-      });
-      source.onerror = () => {
-        failuresWithoutData += 1;
-        if (failuresWithoutData >= 3) {
-          source?.close();
-          source = null;
-          startPolling();
-        }
-      };
-    }
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      cancelled = true;
-      source?.close();
-      if (timer) clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [
-    hasAwaitingDetailedQa,
-    showChatDrawer,
-    isSubmittingChatQuestion,
-    fetchQaItems,
-  ]);
-
-  useEffect(() => {
-    if (showChatDrawer) void fetchQaItems();
-  }, [showChatDrawer, fetchQaItems]);
-
-  const openChatForProperty = useCallback(
-    (propertyKey: string, scrollToMessages = false) => {
-      setPinnedChatPropertyKey(propertyKey);
-      if (scrollToMessages) {
-        setChatScrollTargetKey(propertyKey);
-      }
-      setShowChatDrawer(true);
-    },
-    [],
-  );
-
-  const handleSelectChatThread = useCallback((threadKey: string | null) => {
-    setPinnedChatPropertyKey(threadKey);
-  }, []);
-
-  const handleConsumeChatScrollTarget = useCallback(() => {
-    setChatScrollTargetKey(null);
-  }, []);
-
-  const deletePropertyQuestion = useCallback(async (id: string) => {
-    qaMutationSeqRef.current += 1;
-    lastQaMutationAtRef.current = Date.now();
-    setQaItems((prev) => prev.filter((item) => item.id !== id));
-    try {
-      const res = await fetch("/api/qa", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "delete", id }),
-      });
-      qaMutationSeqRef.current += 1;
-      lastQaMutationAtRef.current = Date.now();
-      if (res.ok) {
-        const data = (await res.json()) as {
-          ok?: boolean;
-          items?: PropertyQuestionItem[];
-        };
-        if (Array.isArray(data.items)) {
-          setQaItems(data.items);
-        }
-      }
-    } catch {
-      // Ignore network errors
-    }
-  }, []);
-
-  const clearChatHistory = useCallback(async () => {
-    qaMutationSeqRef.current += 1;
-    lastQaMutationAtRef.current = Date.now();
-    setQaItems([]);
-    try {
-      const res = await fetch("/api/qa", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "clear" }),
-      });
-      qaMutationSeqRef.current += 1;
-      lastQaMutationAtRef.current = Date.now();
-      if (res.ok) {
-        setQaItems([]);
-      }
-    } catch {
-      // Ignore network errors
-    }
-  }, []);
-
-  const qaItemsByPropertyKey = useMemo(() => {
-    const map = new Map<string, PropertyQuestionItem[]>();
-    for (const item of qaItems) {
-      const existing = map.get(item.propertyKey);
-      if (existing) {
-        existing.push(item);
-      } else {
-        map.set(item.propertyKey, [item]);
-      }
-    }
-    return map;
-  }, [qaItems]);
-
   const startScrapeJob = async (params: {
     mode: "full_sync" | "verify_only" | "custom_url";
     cities?: CityHubCode[];
@@ -1718,12 +1499,11 @@ export function usePortalController({
       ...new Set(
         [
           expandedId,
-          pinnedChatPropertyKey,
           focusedPropertyKey,
         ].filter((k): k is string => Boolean(k) && k !== "general"),
       ),
     ],
-    [expandedId, pinnedChatPropertyKey, focusedPropertyKey],
+    [expandedId, focusedPropertyKey],
   );
   useEffect(() => {
     const missing = neededDetailKeys.filter((k) => !detailsByKey.has(k));
@@ -1734,194 +1514,6 @@ export function usePortalController({
     (key: string): PropertyCardDTO | null =>
       detailsByKey.get(key) ?? itemsByKey.get(key) ?? null,
     [detailsByKey, itemsByKey],
-  );
-
-  const pinnedChatProperty = useMemo(() => {
-    if (!pinnedChatPropertyKey) return null;
-    const found = resolveProperty(pinnedChatPropertyKey);
-    if (!found) return null;
-    const extraPhotos = extraPhotosByKey[pinnedChatPropertyKey];
-    if (extraPhotos && extraPhotos.length > found.samplePhotos.length) {
-      return {
-        ...found,
-        samplePhotos: extraPhotos,
-      };
-    }
-    return found;
-  }, [pinnedChatPropertyKey, resolveProperty, extraPhotosByKey]);
-
-  const submitChatQuestion = useCallback(
-    async ({
-      question,
-      property,
-    }: {
-      question: string;
-      property: EvaluatedProperty | null;
-    }) => {
-      const trimmed = question.trim();
-      if (!trimmed) return;
-      const key = property ? `${property.provider}:${property.id}` : "general";
-      if (property && !(property as PropertyCardDTO).detailsLoaded) {
-        const full = (await fetchDetails([key])).get(key);
-        if (full) {
-          property = {
-            ...full,
-            samplePhotos:
-              property.samplePhotos.length > full.samplePhotos.length
-                ? property.samplePhotos
-                : full.samplePhotos,
-          };
-        }
-      }
-
-      const topContextLines = filteredItems
-        .slice(0, 5)
-        .map(
-          (p, idx) =>
-            `${idx + 1}. #${p.overallRank ?? idx + 1} ${p.neighborhood} (${p.cityCode}) — ${p.street}: ${p.finalScore.toFixed(1)} pts · R$ ${p.totalMonthly.toLocaleString("pt-BR")}/mês · ${p.areaM2} m²`,
-        )
-        .join("\n");
-
-      const propertySnapshotPayload = property
-        ? {
-            title: property.title,
-            neighborhood: property.neighborhood,
-            cityCode: property.cityCode,
-            street: property.street,
-            streetNumber: property.streetNumber,
-            condominiumName: property.condominiumName,
-            totalMonthly: property.totalMonthly,
-            rent: property.rent,
-            condoFee: property.condoFee,
-            iptu: property.iptu,
-            areaM2: property.areaM2,
-            bedrooms: property.bedrooms,
-            bathrooms: property.bathrooms,
-            parkingSpaces: property.parkingSpaces,
-            floor: property.floor,
-            floorLabel: property.cardTags.floorTag?.label ?? null,
-            furnished: property.furnished,
-            modernityScore: property.modernityScore,
-            finalScore: property.finalScore,
-            overallRank: property.overallRank,
-            cityRank: property.cityRank,
-            furnitureTier: property.furnitureTier,
-            url: property.url,
-            shortJustification: property.shortJustification,
-            description:
-              property.description ?? property.generatedDescription ?? null,
-            thumbnailUrl: property.samplePhotos[0]?.url ?? null,
-            suites: property.suites,
-            totalFloors: property.totalFloors,
-            floorRange: property.floorRange,
-            constructionYear: property.constructionYear,
-            doorman: property.doorman,
-            acLabel: property.cardTags.acLabel,
-            greenTags: property.cardTags.greenTags,
-            redTags: property.cardTags.redTags,
-            nuanceHighlights: property.nuanceHighlights,
-            nuanceWarnings: property.nuanceWarnings,
-            breakdown: property.breakdown,
-            eligible: property.eligible,
-            exclusionReason: property.exclusionReason,
-          }
-        : undefined;
-
-      const optimisticId = `optimistic-${Date.now()}-${
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID().slice(0, 8)
-          : String(Date.now()).slice(-4)
-      }`;
-      const nowIso = new Date().toISOString();
-      const optimisticItem: PropertyQuestionItem = {
-        id: optimisticId,
-        propertyKey: key,
-        question: trimmed,
-        status: "pending",
-        answer: null,
-        createdAt: nowIso,
-        answeredAt: null,
-        propertySnapshot: propertySnapshotPayload ?? {
-          title: "Contexto Geral (Top imóveis filtrados)",
-          neighborhood: "",
-          cityCode: "",
-          street: "",
-          streetNumber: null,
-          condominiumName: null,
-          totalMonthly: 0,
-          rent: 0,
-          condoFee: 0,
-          iptu: 0,
-          areaM2: 0,
-          bedrooms: 0,
-          bathrooms: 0,
-          parkingSpaces: 0,
-          floor: null,
-          floorLabel: null,
-          furnished: null,
-          modernityScore: 0,
-          finalScore: 0,
-          overallRank: null,
-          url: "",
-          shortJustification: "",
-          description: null,
-        },
-      };
-
-      qaMutationSeqRef.current += 1;
-      lastQaMutationAtRef.current = Date.now();
-      setIsSubmittingChatQuestion(true);
-      setQaItems((prev) => [...prev, optimisticItem]);
-      try {
-        const res = await fetch("/api/qa", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "ask",
-            propertyKey: key,
-            question: trimmed,
-            contextSummary:
-              filteredTotal > 0
-                ? `Filtro atual na tela (${filteredTotal} imóveis):\n${topContextLines}`
-                : undefined,
-            propertySnapshot: propertySnapshotPayload,
-            weights,
-            enabledHiddenCities,
-          }),
-        });
-        qaMutationSeqRef.current += 1;
-        lastQaMutationAtRef.current = Date.now();
-        const data = (await res.json()) as {
-          ok?: boolean;
-          error?: string;
-          item?: PropertyQuestionItem;
-          items?: PropertyQuestionItem[];
-        };
-        if (!res.ok || data.ok === false) {
-          setQaItems((prev) => prev.filter((item) => item.id !== optimisticId));
-          throw new Error(
-            data.error ??
-              "Não foi possível enviar sua pergunta. Tente novamente.",
-          );
-        }
-        if (Array.isArray(data.items)) {
-          setQaItems(data.items);
-        } else if (data.item) {
-          setQaItems((prev) =>
-            prev.map((item) => (item.id === optimisticId ? data.item! : item)),
-          );
-        }
-        return true;
-      } catch (err) {
-        qaMutationSeqRef.current += 1;
-        lastQaMutationAtRef.current = Date.now();
-        setQaItems((prev) => prev.filter((item) => item.id !== optimisticId));
-        throw err;
-      } finally {
-        setIsSubmittingChatQuestion(false);
-      }
-    },
-    [filteredItems, filteredTotal, weights, enabledHiddenCities, fetchDetails],
   );
 
   const deactivatedTotalCount = facets?.counts.deactivatedTotalCount ?? 0;
@@ -2162,14 +1754,11 @@ export function usePortalController({
     bsbBenchmarkStats,
     cancelScrapeJob,
     cardsListRef,
-    chatScrollTargetKey,
     cityTop3ByCode,
-    clearChatHistory,
     copiedTop50Count,
     customSearchUrl,
     deactivatedFilter,
     deactivatedTotalCount,
-    deletePropertyQuestion,
     displayedProperties,
     dynamicNeighborhoods,
     neighborhoodRanking,
@@ -2189,12 +1778,9 @@ export function usePortalController({
     focusedPropertyKey,
     galleryState,
     handleCitySelect,
-    handleConsumeChatScrollTarget,
     handleCopyTop50ForAi,
-    handleSelectChatThread,
     handleToggleHiddenCity,
     selectableCityList,
-    hasAwaitingDetailedQa,
     hideForSale,
     hideMegaCondo,
     hoveredPropertyKey,
@@ -2216,7 +1802,6 @@ export function usePortalController({
     isQueryLoading,
     isRefreshing,
     isStartingScrape,
-    isSubmittingChatQuestion,
     listMatchesQuery,
     listingDateFrom,
     listingDateTo,
@@ -2238,13 +1823,8 @@ export function usePortalController({
     onlyNewEntries,
     onlySafeStreets,
     onlyTop20Neighborhoods,
-    openChatForProperty,
-    pinnedChatProperty,
-    pinnedChatPropertyKey,
     postPropertyQuery,
     providerFilter,
-    qaItems,
-    qaItemsByPropertyKey,
     queryFavorites,
     queryFilters,
     recentListingsCount,
@@ -2294,7 +1874,6 @@ export function usePortalController({
     setOnlyNewEntries,
     setOnlySafeStreets,
     setOnlyTop20Neighborhoods,
-    setPinnedChatPropertyKey,
     setProviderFilter,
     setRequiredFeatures,
     setScrapeCities,
@@ -2307,7 +1886,6 @@ export function usePortalController({
     setSelectedNeighborhoods,
     setSelectedParking,
     setShowAdvancedFilters,
-    setShowChatDrawer,
     setShowIneligible,
     setShowScrapeDrawer,
     setShowSlidersDrawer,
@@ -2315,13 +1893,11 @@ export function usePortalController({
     setViewMode,
     setVisibleCount,
     showAdvancedFilters,
-    showChatDrawer,
     showIneligible,
     showScrapeDrawer,
     showSlidersDrawer,
     sortBy,
     startScrapeJob,
-    submitChatQuestion,
     toggleFavorite,
     toggleScrapeCity,
     totalBasePoolCount,

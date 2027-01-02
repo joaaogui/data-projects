@@ -14,7 +14,6 @@ function buildCtl(
   overrides: Partial<PortalController> = {},
 ): PortalController {
   return {
-    hasAwaitingDetailedQa: false,
     isRefreshing: false,
     meta: {
       updatedAt: "2026-10-01T12:00:00.000Z",
@@ -23,14 +22,11 @@ function buildCtl(
       neighborhoods: [],
       neighborhoodNamesByCity: {},
     },
-    qaItems: [],
     recentListingsCount: 0,
     refreshDatasetFromServer: vi.fn(),
     scrapeStatus: { jobId: "none", status: "idle" },
-    setShowChatDrawer: vi.fn(),
     setShowScrapeDrawer: vi.fn(),
     setShowSlidersDrawer: vi.fn(),
-    showChatDrawer: false,
     showScrapeDrawer: false,
     showSlidersDrawer: false,
     ...overrides,

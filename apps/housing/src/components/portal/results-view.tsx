@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { PropertyCard } from "@/components/portal/property-card";
-import type { PropertyQuestionItem } from "@/types/housing";
 
 import { RotateCcw } from "lucide-react";
 
@@ -17,8 +16,6 @@ const PropertyMapView = dynamic(
     ),
   },
 );
-
-const EMPTY_QA_LIST: PropertyQuestionItem[] = [];
 
 export function ResultsView({ ctl }: { ctl: PortalController }) {
   const {
@@ -36,9 +33,6 @@ export function ResultsView({ ctl }: { ctl: PortalController }) {
     listMatchesQuery,
     mapProperties,
     mountedWindow,
-    openChatForProperty,
-    pinnedChatPropertyKey,
-    qaItemsByPropertyKey,
     applyFilterPatch,
     relaxations,
     resetAllFilters,
@@ -50,7 +44,6 @@ export function ResultsView({ ctl }: { ctl: PortalController }) {
     setSelectedMapPropertyKey,
     setViewMode,
     setVisibleCount,
-    showChatDrawer,
     toggleFavorite,
     viewMode,
     visibleCount,
@@ -168,21 +161,16 @@ export function ResultsView({ ctl }: { ctl: PortalController }) {
                   isMapHighlighted={isMapHighlighted}
                   isNearViewport={isNearViewport}
                   isSelectedOnMap={selectedMapPropertyKey === key}
-                  isPinnedInChat={
-                    showChatDrawer && pinnedChatPropertyKey === key
-                  }
                   isFav={favoriteKeys.includes(key)}
                   viewMode={viewMode}
                   extraPhotos={extraPhotosByKey[key]}
                   extraDescription={extraDescriptionsByKey[key]}
-                  qaList={qaItemsByPropertyKey.get(key) ?? EMPTY_QA_LIST}
                   setExpandedId={setExpandedId}
                   setHoveredPropertyKey={setHoveredPropertyKey}
                   setSelectedMapPropertyKey={setSelectedMapPropertyKey}
                   setViewMode={setViewMode}
                   setGalleryState={setGalleryState}
                   toggleFavorite={toggleFavorite}
-                  openChatForProperty={openChatForProperty}
                 />
               );
             })}
